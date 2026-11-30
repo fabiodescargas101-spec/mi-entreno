@@ -92,7 +92,11 @@ function addFoodModal(meal) {
 function renderFoodList() {
   const box = $('#food-list'); if (!box) return;
   const list = foodResults();
-  box.innerHTML = list.length ? list.map(foodRow).join('') : `<p class="muted small">No está en la base. Prueba 🌐 Open Food Facts o créalo con ✍️.</p>`;
+  if (list.length) { box.innerHTML = list.map(foodRow).join(''); return; }
+  const norm = (v) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const words = norm(nutQuery).split(/\s+/).filter((w) => w.length > 3 && !['para', 'con', 'sin'].includes(w));
+  const near = words.length ? allFoods().filter((x) => words.some((w) => norm(x.name).includes(w))).slice(0, 12) : [];
+  box.innerHTML = `<p class="muted small">No está en la base. ${near.length ? 'Parecidos:' : 'Prueba 📷 Foto del plato, ✍️ Crear o 🌐 Open Food Facts (productos empaquetados).'}</p>${near.map(foodRow).join('')}`;
 }
 function qtyModal(food, entry) {
   nutPick = { food, entry };
@@ -161,14 +165,26 @@ async function offFetch(url) {
 async function offSearch() {
   const q = ($('#food-q')?.value || nutQuery).trim(); const box = $('#off-list');
   if (!q) return toast('Escribe qué producto buscas');
-  box.innerHTML = '<p class="muted small">Buscando en Open Food Facts…</p>';
-  try {
-    const qs = `search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`;
-    let d = await offFetch(`https://mx.openfoodfacts.org/cgi/search.pl?${qs}`);
-    if (!(d.products || []).length) d = await offFetch(`https://world.openfoodfacts.org/cgi/search.pl?${qs}`);
-    nutOnline = (d.products || []).map(offToFood).filter(Boolean);
-    box.innerHTML = nutOnline.length ? `<p class="muted small">${nutOnline.length} productos (valores de la etiqueta)</p>` + nutOnline.map(foodRow).join('') : '<p class="muted small">No encontré productos con ese nombre.</p>';
-  } catch (e) { box.innerHTML = `<p class="warn-text small">No se pudo buscar: ${esc(e.message)}. Revisa tu conexión.</p>`; }
+  box.innerHTML = '<p class="muted small">Buscando productos en Open Food Facts…</p>';
+  const tries = [ // buscador nuevo (más rápido) y, si falla, el clásico
+    async () => { const base = `https://search.openfoodfacts.org/search?page_size=24&langs=es&fields=${OFF_FIELDS}&q=`;
+      let d = await offFetch(base + encodeURIComponent(`${q} countries_tags:"en:mexico"`));
+      if (!(d.hits || []).length) d = await offFetch(base + encodeURIComponent(q));
+      return d.hits || []; },
+    async () => { const qs = `search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`;
+      let d = await offFetch(`https://mx.openfoodfacts.org/cgi/search.pl?${qs}`);
+      if (!(d.products || []).length) d = await offFetch(`https://world.openfoodfacts.org/cgi/search.pl?${qs}`);
+      return d.products || []; },
+  ];
+  let list = null, err = null;
+  for (const t of tries) { try { list = await t(); if (list.length) break; } catch (e) { err = e; } }
+  if (!list && err) {
+    box.innerHTML = `<p class="warn-text small">Open Food Facts no respondió (${esc(err.message)}). Su servidor a veces se satura: inténtalo en unos minutos.</p>
+      <p class="muted small">Si es un platillo casero (caldo, guisado…), no estará ahí: usa 📷 Foto del plato o ✍️ Crear.</p>`; return;
+  }
+  nutOnline = (list || []).map(offToFood).filter(Boolean);
+  box.innerHTML = nutOnline.length ? `<p class="muted small">${nutOnline.length} productos empaquetados (valores de la etiqueta)</p>` + nutOnline.map(foodRow).join('')
+    : '<p class="muted small">No encontré productos empaquetados con ese nombre. Open Food Facts solo tiene productos con etiqueta; para platillos usa 📷 Foto del plato o ✍️ Crear.</p>';
 }
 async function offByCode(code) {
   toast('Buscando el código ' + code + '…');

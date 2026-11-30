@@ -76,7 +76,7 @@ Google no permite iniciar sesión en Drive dentro de una app así, por eso la AP
 
 - **Contador del día**: calorías que te quedan según tu gasto estimado y tu objetivo, y barras de proteína, carbohidratos y grasa.
 - **Comidas**: desayuno, comida, cena y colaciones. Toca un alimento para cambiar la cantidad; ✕ para quitarlo.
-- **Base de alimentos latinoamericanos** (`foods.js`): unos 250 alimentos y platillos de México y Latinoamérica (tacos, tortillas, tamales, chilaquiles, pozole, pupusas, arepas, gallo pinto, frutas, bebidas, pan dulce…) con valores aproximados por porción. Cantidad en porciones o en gramos.
+- **Base de alimentos latinoamericanos** (`foods.js`): unos 300 alimentos y platillos de México, Chiapas y Latinoamérica (tacos, tortillas, tamales, caldos, guisados, chilaquiles, pozole, pupusas, arepas, gallo pinto, frutas, bebidas, pan dulce…) con valores aproximados por porción. Cantidad en porciones o en gramos.
 - **Código de barras**: toma foto del código y se buscan los datos de la etiqueta en [Open Food Facts](https://world.openfoodfacts.org) (base libre, ODbL). También puedes buscar productos por nombre.
 - **Foto del plato**: con una clave gratuita de Google Gemini (aistudio.google.com/apikey, se guarda solo en tu teléfono), la IA identifica los alimentos y estima porción y calorías. Revisas y corriges antes de añadir.
 - **Alimentos propios**: crea los tuyos con los datos de la etiqueta.
