@@ -51,13 +51,15 @@ const defaults = () => ({
   programs: {},        // progreso de campañas: { [id]: { day, log: [{ day, date }], last } }
   measures: [],        // { date, neck?, chest?, arm?, waist?, hip?, thigh?, calf?, fat? }
   days: {},            // registro diario: { [AAAA-MM-DD]: { steps?, sleep?, water?, kcalIn? } }
+  food: {},            // comidas: { [AAAA-MM-DD]: [{ id, meal, fid, name, portion, qty, unit, g, kcal, p, c, f, src }] }
+  customFoods: [],     // alimentos propios y productos guardados de Open Food Facts
   settings: { sound: true, voice: true },
 });
 const normalize = (s) => {
   const d = defaults();
   return { ...d, ...s, profile: { ...d.profile, ...(s.profile || {}) }, settings: { ...d.settings, ...(s.settings || {}) },
     weights: s.weights || [], sessions: s.sessions || [], customRoutines: s.customRoutines || [], libExercises: s.libExercises || [],
-    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {} };
+    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {}, food: s.food || {}, customFoods: s.customFoods || [] };
 };
 function loadState() {
   try {
@@ -70,7 +72,39 @@ function loadSync() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) ||
 let state = loadState();
 let sync = loadSync(); // { clientId, connected, fileId, lastSyncedAt, lastSyncTime, token, tokenExp } — solo de este dispositivo
 const saveSync = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} };
-function persist() { registerLib(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('No se pudo guardar en el dispositivo'); } }
+function persist() { registerLib(); const json = JSON.stringify(state); try { localStorage.setItem(KEY, json); } catch (e) { toast('No se pudo guardar en el dispositivo'); } Backup.schedule(json); }
+
+// ============ Copias de seguridad automáticas ============
+// 1) Segunda copia en IndexedDB (si el navegador borra localStorage, se recupera de aquí).
+// 2) En la app Android (APK): respaldo automático en Descargas/mi-entreno-respaldo.json.
+// 3) Se pide al navegador almacenamiento persistente para que no borre los datos por falta de espacio.
+const NATIVE = window.AndroidApp || null;
+const Backup = {
+  timer: null, last: null,
+  db() {
+    if (this._db) return this._db;
+    this._db = new Promise((res, rej) => { try { const r = indexedDB.open('mi-entreno', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+    return this._db;
+  },
+  async idbPut(json) { try { const db = await this.db(); db.transaction('kv', 'readwrite').objectStore('kv').put(json, 'state'); } catch (e) {} },
+  async idbGet() { try { const db = await this.db(); return await new Promise((res) => { const r = db.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch (e) { return null; } },
+  schedule(json) {
+    this.last = json; clearTimeout(this.timer);
+    this.idbPut(json); // la copia local es inmediata; el archivo en Descargas se escribe con una pausa
+    this.timer = setTimeout(() => this.flush(), 1500);
+  },
+  flush() { clearTimeout(this.timer); if (this.last && NATIVE && NATIVE.backup) try { NATIVE.backup(this.last); } catch (e) {} this.last = null; },
+  async restoreIfEmpty() { // al abrir: si localStorage quedó vacío pero hay copia, la recupera
+    if (localStorage.getItem(KEY)) return false;
+    let json = await this.idbGet();
+    if (!json && NATIVE && NATIVE.readBackup) try { json = NATIVE.readBackup(); } catch (e) {}
+    if (!json) return false;
+    try { const s = JSON.parse(json); if (!s.version) return false; state = normalize(s); localStorage.setItem(KEY, json); render(); toast('Datos recuperados de la copia de seguridad'); return true; } catch (e) { return false; }
+  },
+};
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+addEventListener('pagehide', () => Backup.flush());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Backup.flush(); });
 function save() { state.updatedAt = Date.now(); persist(); Drive.schedulePush(); }
 
 // ============ Cálculos ============
@@ -176,7 +210,7 @@ function dayCalories(day = todayStr()) {
   const ex = sessionsOn(day).reduce((a, s) => a + Math.max(0, s.kcal - kcalFor(1, s.durationSec, kg)), 0); // neto: sin lo que gastarías en reposo
   const factor = toNum(state.profile.activity) || 1.375;
   const neat = log.steps ? bmr * 0.15 + log.steps * 0.00057 * kg : bmr * (factor - 1);
-  return { bmr, neat, neatLabel: log.steps ? `${num(log.steps, 0)} pasos` : 'según tu nivel de actividad', ex, total: bmr + neat + ex, eaten: log.kcalIn || 0 };
+  return { bmr, neat, neatLabel: log.steps ? `${num(log.steps, 0)} pasos` : 'según tu nivel de actividad', ex, total: bmr + neat + ex, eaten: eatenOn(day) };
 }
 function intakeTarget() { // kcal que conviene comer al día para tu objetivo
   if (!bmrNow()) return null;
@@ -232,7 +266,7 @@ function go(t) { tab = t; closeModal(); render(); window.scrollTo(0, 0); }
 function render() {
   const bb = $('#back-btn'); if (bb) bb.hidden = tab === 'hoy' && !(tab === 'ejercicios' && exMode !== 'mine');
   document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  ({ hoy: renderHoy, entrenar: renderEntrenar, ejercicios: renderEjercicios, progreso: renderProgreso, ajustes: renderAjustes })[tab]();
+  ({ hoy: renderHoy, entrenar: renderEntrenar, ejercicios: renderEjercicios, nutricion: renderNutricion, progreso: renderProgreso, ajustes: renderAjustes })[tab]();
   Drive.renderChip();
 }
 
@@ -276,7 +310,7 @@ function caloriesCardHtml(compact) {
   const c = dayCalories(), t = intakeTarget();
   if (!c) return `<div class="card"><h3>🔥 Calorías de hoy</h3><p class="muted">Completa altura, año de nacimiento y sexo en Ajustes y registra tu peso para estimar cuánto gastas al día.</p><button class="btn ghost small" data-action="tab" data-tab="ajustes">Completar perfil</button></div>`;
   const bal = c.eaten ? c.eaten - c.total : null;
-  return `<div class="card kcal-card"><div class="row between"><h3>🔥 Calorías de hoy</h3><button class="btn small ghost" data-action="log" data-k="food">+ Comida</button></div>
+  return `<div class="card kcal-card"><div class="row between"><h3>🔥 Calorías de hoy</h3><button class="btn small ghost" data-action="tab" data-tab="nutricion">🍽️ Nutrición</button></div>
     <div class="kcal-split"><div><small class="muted">Gastadas (estimado)</small><b class="big-k">${num(c.total, 0)}</b><small>kcal</small></div><div><small class="muted">Comidas</small><b class="big-k">${c.eaten ? num(c.eaten, 0) : '—'}</b><small>${t ? `meta ${num(t.target, 0)}` : 'kcal'}</small></div></div>
     <div class="kbar"><span class="k-bmr" style="flex:${c.bmr.toFixed(0)}"></span><span class="k-neat" style="flex:${c.neat.toFixed(0)}"></span><span class="k-ex" style="flex:${Math.max(1, c.ex).toFixed(0)}"></span></div>
     <div class="klegend small"><span><i class="k-bmr"></i>Basal ${num(c.bmr, 0)}</span><span><i class="k-neat"></i>Día a día ${num(c.neat, 0)}</span><span><i class="k-ex"></i>Entrenos ${num(c.ex, 0)}</span></div>
@@ -333,7 +367,7 @@ const LOG_FIELDS = {
   steps: ['Pasos de hoy', 'steps', 'pasos', 'Míralos en el contador de pasos de tu móvil o reloj y anótalos aquí.', [1000, 2000]],
   sleep: ['Horas de sueño de anoche', 'sleep', 'horas', 'Dormir 7–9 h mejora la recuperación entre misiones.', [0.5, 1]],
   water: ['Agua de hoy', 'water', 'ml', 'Recomendado: unos 35 ml por kg de peso, más si entrenas o subes el cerro.', [250, 500]],
-  food: ['Calorías comidas hoy', 'kcalIn', 'kcal', 'Total aproximado del día. Usa los botones para ir sumando lo que comes.', [100, 300, 500]],
+  quick: ['Calorías rápidas (sin detalle)', 'kcalIn', 'kcal', 'Para cuando no quieres registrar cada alimento. Se suma a lo que anotes en Nutrición.', [100, 300, 500]],
 };
 const logNum = (v, k) => toNum(k === 'sleep' ? v : String(v).replace(/[.\s]/g, '').replace(',', '.')); // 10.000 pasos → 10000
 function logMenu() {
@@ -344,6 +378,7 @@ function logModal(k) {
   if (k === 'weight') return weightModal();
   if (k === 'measures') return measureModal();
   if (k === 'activity') return activityModal();
+  if (k === 'food') return go('nutricion');
   const [title, key, unit, help, adds] = LOG_FIELDS[k];
   const v = dayLog()[key];
   openModal(`<h2>${title}</h2>
@@ -708,18 +743,22 @@ function muscleHeat(sessions) {
 const heatTop = (h) => Object.entries(h).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => MM.LABEL[k]).join(', ');
 
 // ---------- BIBLIOTECA LIBRE ----------
-let libEquip = 'home', libGroup = '', libQuery = '', libShown = 40, libData = null, libMuscle = '';
-const libById = (id) => EX[id] || libData?.find((x) => x.ex.id === id)?.ex;
+let libEquip = 'home', libGroup = '', libQuery = '', libShown = 40, libData = null, libMuscle = '', libSrc = 'fedb', libCache = {};
+const libById = (id) => EX[id] || Object.values(libCache).flat().find((x) => x.ex.id === id)?.ex;
 const owned = (id) => state.libExercises.some((e) => e.id === id);
 function renderLibrary() {
   view().innerHTML = `<h1>Arsenal</h1>${modeTabs()}
-    <p class="muted small">Más de 800 ejercicios gratis con fotos, de <a href="${L.SOURCE}" target="_blank" rel="noopener">Free Exercise DB</a> (dominio público). Añade los que quieras y úsalos en tus misiones.</p>
+    <div class="chips"><button class="chip ${libSrc === 'fedb' ? 'on' : ''}" data-action="lib-src" data-k="fedb">📚 Free Exercise DB · 870</button><button class="chip ${libSrc === 'wger' ? 'on' : ''}" data-action="lib-src" data-k="wger">🇪🇸 wger · en español</button></div>
+    ${libSrc === 'wger' ? `<p class="muted small">Ejercicios de <a href="${L.WGER_SOURCE}" target="_blank" rel="noopener">wger</a>, base libre (CC BY-SA 4.0) con nombres e instrucciones en español. Primero salen los traducidos.</p>`
+      : `<p class="muted small">Más de 800 ejercicios gratis con fotos, de <a href="${L.SOURCE}" target="_blank" rel="noopener">Free Exercise DB</a> (dominio público). Añade los que quieras y úsalos en tus misiones.</p>`}
     <input id="lib-q" type="search" placeholder="Buscar (español o inglés)…" value="${esc(libQuery)}">
     <div class="chips">${L.EQUIP_FILTERS.map(([k, label]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-action="lib-equip" data-k="${k}">${label}</button>`).join('')}</div>
     ${libMuscle ? `<div class="chips"><button class="chip on" data-action="lib-muscle-clear">🎯 ${esc(MM.LABEL[libMuscle])} ✕</button></div>` : `<div class="chips">${['', ...window.GROUPS].map((g) => `<button class="chip ${g === libGroup ? 'on' : ''}" data-action="lib-group" data-g="${esc(g)}">${g || 'Todos'}</button>`).join('')}</div>`}
     <div id="lib-list"><p class="muted">Cargando biblioteca…</p></div>`;
+  libData = libCache[libSrc] || null;
   if (libData) return renderLibList();
-  L.load().then((d) => { libData = d; renderLibList(); })
+  (libSrc === 'wger' ? L.loadWger((n, t) => { const el = $('#lib-list'); if (el) el.innerHTML = `<p class="muted">Descargando ejercicios… ${n} de ${t || '?'}</p>`; }) : L.load())
+    .then((d) => { libCache[libSrc] = d; libData = d; renderLibList(); })
     .catch((e) => { const el = $('#lib-list'); if (el) el.innerHTML = `<p class="warn-text">${esc(e.message)}. Necesitas conexión a internet la primera vez.</p><button class="btn ghost" data-action="lib-retry">Reintentar</button>`; });
 }
 function renderLibList() {
@@ -756,7 +795,7 @@ function showExercise(id) {
     ${instrHtml(e)}
     <p class="muted small">Por defecto: ${e.type === 'reps' ? e.n + ' repeticiones' : mmss(e.n)}${e.perSide ? ' por lado' : ''} · Intensidad ${e.met} MET · ~${num(kcalFor(e.met, 60), 1)} kcal por minuto con tu peso (${num(currentWeight())} kg)</p>
     ${lib ? (owned(e.id) ? `<button class="btn ghost danger block" data-action="lib-remove" data-id="${esc(e.id)}">Quitar de mi arsenal</button>` : `<button class="btn block" data-action="lib-add" data-id="${esc(e.id)}">+ Añadir a mi arsenal</button>`) : ''}
-    ${lib ? '<p class="muted small center">Fotos e instrucciones: Free Exercise DB (dominio público)</p>' : ''}
+    ${lib ? `<p class="muted small center">${e.origin === 'wger' ? 'Datos e imágenes: wger.de (CC BY-SA 4.0)' : 'Fotos e instrucciones: Free Exercise DB (dominio público)'}</p>` : ''}
     <button class="btn ghost block" data-action="close">Cerrar</button>`);
 }
 
@@ -881,16 +920,18 @@ function renderAjustes() {
       <label class="switch"><input type="checkbox" data-setting="sound" ${s.sound ? 'checked' : ''}> Pitidos de cuenta atrás</label>
       <label class="switch"><input type="checkbox" data-setting="voice" ${s.voice ? 'checked' : ''}> Anunciar ejercicios en voz alta</label>
     </div>
-    <div class="card"><h3>Google Drive</h3>
+    ${NATIVE ? `<div class="card"><h3>Respaldo automático</h3>
+      <p>✅ Tus datos se guardan dentro de la app y, cada vez que cambias algo, en el archivo <b>Descargas/mi-entreno-respaldo.json</b> de tu teléfono.</p>
+      <p class="muted small">Si desinstalas la app o cambias de teléfono, instala la app y usa <b>Importar archivo</b> con ese respaldo. Google no permite iniciar sesión en Drive dentro de una app como esta; si quieres el respaldo en la nube, sube ese archivo a tu Drive.</p></div>` : `<div class="card"><h3>Google Drive</h3>
       ${sync.connected ? `<p>✅ Conectado. Tus datos se guardan en un archivo privado de tu Drive que solo esta app puede ver.</p><p class="muted small">Última sincronización: ${last}</p>
         <div class="row"><button class="btn" data-action="drive-sync">Sincronizar ahora</button><button class="btn ghost" data-action="drive-off">Desconectar</button></div>`
       : `<p>Guarda una copia de todo en tu Google Drive y úsala en varios dispositivos.</p>
         <label>ID de cliente OAuth de Google<input id="client-id" value="${esc(sync.clientId || '')}" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
         <p class="muted small">Se crea gratis en Google Cloud (ver README). Como “origen autorizado” pon: <code>${esc(origin)}</code></p>
         <button class="btn" data-action="drive-on">Conectar con Google Drive</button>`}
-    </div>
+    </div>`}
     <div class="card"><h3>Copia de seguridad manual</h3>
-      <div class="row"><button class="btn ghost" data-action="export">Descargar archivo</button><label class="btn ghost file">Importar archivo<input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="row"><button class="btn ghost" data-action="export">${NATIVE ? 'Guardar en Descargas' : 'Descargar archivo'}</button><label class="btn ghost file">Importar archivo<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="btn ghost danger block" data-action="wipe">Borrar todos los datos de este dispositivo</button>
     </div>
     <p class="muted small center">Mi Entreno · las calorías son estimaciones (método MET). Consulta con un profesional antes de empezar si tienes alguna lesión o condición médica.</p>`;
@@ -915,7 +956,9 @@ function beep(freq = 880, dur = 0.12) {
   } catch (e) {}
 }
 function say(text) {
-  if (!state.settings.voice || !('speechSynthesis' in window)) return;
+  if (!state.settings.voice) return;
+  if (NATIVE && NATIVE.speak) { try { if (NATIVE.speak(text)) return; } catch (e) {} }
+  if (!('speechSynthesis' in window)) return;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; speechSynthesis.speak(u); } catch (e) {}
 }
 function buildSteps(r) {
@@ -946,7 +989,7 @@ async function startWorkout(id) {
   Object.assign(P, { r, steps: buildSteps(r), i: 0, elapsed: 0, running: true, last: performance.now(), log: [], startedAt: Date.now(), beeped: {}, total: 0 });
   P.exCount = P.steps.filter((s) => s.kind === 'ex').length;
   $('#player').classList.add('open'); document.body.classList.add('noscroll');
-  try { if ('wakeLock' in navigator) P.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try { if (NATIVE && NATIVE.keepAwake) NATIVE.keepAwake(true); else if ('wakeLock' in navigator) P.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   announce(); renderPlayer();
   clearInterval(P.timer); P.timer = setInterval(tick, 200);
 }
@@ -985,7 +1028,7 @@ function prevStep() {
 }
 function stopPlayer() {
   clearInterval(P.timer); P.running = false;
-  try { P.wake?.release(); } catch (e) {} P.wake = null;
+  try { P.wake?.release(); if (NATIVE && NATIVE.keepAwake) NATIVE.keepAwake(false); if (NATIVE && NATIVE.stopSpeaking) NATIVE.stopSpeaking(); } catch (e) {} P.wake = null;
   try { speechSynthesis.cancel(); } catch (e) {}
   $('#player').classList.remove('open'); document.body.classList.remove('noscroll');
 }
@@ -1205,6 +1248,8 @@ function mergeStates(a, b) { // a = local, b = remoto. Une registros de ambos.
     libExercises: byKey(newer.libExercises || [], older.libExercises || [], 'id'),
     measures: byKey(newer.measures || [], older.measures || [], 'date').sort((x, y) => x.date.localeCompare(y.date)),
     days: { ...(older.days || {}), ...(newer.days || {}) },
+    food: (() => { const o = { ...(older.food || {}) }; Object.entries(newer.food || {}).forEach(([d, list]) => { o[d] = byKey(list, o[d] || [], 'id'); }); return o; })(),
+    customFoods: byKey(newer.customFoods || [], older.customFoods || [], 'id'),
     overrides: { ...(older.overrides || {}), ...(newer.overrides || {}) },
     programs: (() => { const o = { ...(older.programs || {}) }; Object.entries(newer.programs || {}).forEach(([k, v]) => { const w = o[k]; o[k] = !w || v.day >= w.day ? v : w; }); return o; })(),
     updatedAt: Date.now() });
@@ -1306,7 +1351,8 @@ function onClick(ev) {
     case 'lib-equip': libEquip = el.dataset.k; libShown = 40; return renderLibrary();
     case 'lib-group': libGroup = el.dataset.g; libShown = 40; return renderLibrary();
     case 'lib-more': libShown += 40; return renderLibList();
-    case 'lib-retry': libData = null; return renderLibrary();
+    case 'lib-retry': libData = null; delete libCache[libSrc]; return renderLibrary();
+    case 'lib-src': libSrc = el.dataset.k; libShown = 40; return renderLibrary();
     case 'lib-add': addLib(id); if ($('#modal').classList.contains('open')) showExercise(id); if (exMode === 'lib') renderLibList(); return;
     case 'lib-remove': if (removeLib(id)) { closeModal(); render(); toast('Quitado de tu arsenal'); } return;
     case 'new-routine': return editRoutine(null);
@@ -1335,6 +1381,7 @@ function onClick(ev) {
     case 'drive-sync': return Drive.syncNow(true);
     case 'sync-chip': return sync.connected ? Drive.syncNow(true) : go('ajustes');
     case 'export': {
+      if (NATIVE && NATIVE.saveFile) { const ok = NATIVE.saveFile(`mi-entreno-${todayStr()}.json`, JSON.stringify(state, null, 2)); toast(ok ? 'Guardado en Descargas' : 'No se pudo guardar el archivo'); return; }
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), link = document.createElement('a');
       link.href = url; link.download = `mi-entreno-${todayStr()}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return;
@@ -1343,6 +1390,7 @@ function onClick(ev) {
       if (confirm('Esto borra todos los datos de ESTE dispositivo (no los de Drive). ¿Seguro?')) { state = defaults(); persist(); sync.lastSyncedAt = 0; saveSync(); render(); toast('Datos borrados'); }
       return;
     case 'back': return backAction();
+    default: if (a) nutAction(a, el);
   }
 }
 // Al abrir una ficha desde otra ventana, «atrás» vuelve a la ventana anterior
@@ -1367,8 +1415,9 @@ function backAction() {
   if (tab !== 'hoy') { go('hoy'); return true; }
   return false;
 }
-try { history.replaceState({ root: true }, ''); history.pushState({ app: true }, ''); } catch (e) {}
-window.addEventListener('popstate', () => {
+window.appBack = backAction; // la app Android llama a esto al pulsar atrás
+if (!NATIVE) try { history.replaceState({ root: true }, ''); history.pushState({ app: true }, ''); } catch (e) {}
+if (!NATIVE) window.addEventListener('popstate', () => {
   if (backAction()) { history.pushState({ app: true }, ''); return; }
   if (Date.now() - lastBack < 2500) { history.back(); return; } // segunda pulsación: salir
   lastBack = Date.now(); toast('Pulsa atrás otra vez para salir'); history.pushState({ app: true }, '');
@@ -1404,5 +1453,6 @@ document.addEventListener('visibilitychange', () => {
 // ============ Inicio ============
 registerLib();
 render();
+Backup.restoreIfEmpty();
 if (sync.connected) { Drive.setStatus(Drive.validToken() ? 'ok' : 'auth'); if (Drive.validToken()) Drive.syncNow(false); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -57,6 +57,34 @@ En **Arsenal → Biblioteca libre** hay más de 800 ejercicios gratuitos con fot
 - La lista y las fotos se descargan de GitHub la primera vez y se guardan para usarlas sin conexión.
 - Los ejercicios que añades se guardan en tu Drive junto con el resto de tus datos.
 
+## App para Android (APK)
+
+`MiEntreno.apk` es la misma app dentro de una aplicación de Android. Ventajas frente a instalarla desde el navegador:
+
+- **Tus datos no se borran** aunque el navegador limpie sus datos. Se guardan dentro de la app y, además, se copian solos en **Descargas/mi-entreno-respaldo.json** cada vez que cambias algo.
+- El botón **atrás** navega dentro de la app, la **voz** usa el lector del teléfono y la pantalla no se apaga durante un entreno.
+
+**Instalar o actualizar:** abre en el móvil `https://TU-USUARIO.github.io/mi-entreno/MiEntreno.apk`, descárgala y ábrela (Android pedirá permitir instalar apps de esa fuente). Para actualizar, instala la nueva encima: se conservan los datos.
+
+**Pasar tus datos de la versión web a la APK:** en la web, Ajustes → Descargar archivo; en la APK, Ajustes → Importar archivo.
+
+Google no permite iniciar sesión en Drive dentro de una app así, por eso la APK usa el respaldo en Descargas. Si quieres una copia en la nube, sube ese archivo a tu Drive.
+
+**Construirla:** `MIENTRENO_KEY_PASS=… android/build.sh` (Ubuntu: `sudo apt-get install aapt apksigner android-sdk-platform-23 dalvik-exchange zipalign default-jdk`). Sube `versionCode` y `versionName` en `android/AndroidManifest.xml` en cada versión. La clave de firma (`android/mientreno.keystore`) **no está en el repositorio** porque es público: guárdala en un lugar privado (por ejemplo tu Drive) y cópiala a `android/` para construir. Si se pierde, la siguiente APK no se podrá instalar encima y habría que desinstalar, así que antes exporta tus datos.
+
+## Nutrición
+
+- **Contador del día**: calorías que te quedan según tu gasto estimado y tu objetivo, y barras de proteína, carbohidratos y grasa.
+- **Comidas**: desayuno, comida, cena y colaciones. Toca un alimento para cambiar la cantidad; ✕ para quitarlo.
+- **Base de alimentos latinoamericanos** (`foods.js`): unos 250 alimentos y platillos de México y Latinoamérica (tacos, tortillas, tamales, chilaquiles, pozole, pupusas, arepas, gallo pinto, frutas, bebidas, pan dulce…) con valores aproximados por porción. Cantidad en porciones o en gramos.
+- **Código de barras**: toma foto del código y se buscan los datos de la etiqueta en [Open Food Facts](https://world.openfoodfacts.org) (base libre, ODbL). También puedes buscar productos por nombre.
+- **Foto del plato**: con una clave gratuita de Google Gemini (aistudio.google.com/apikey, se guarda solo en tu teléfono), la IA identifica los alimentos y estima porción y calorías. Revisas y corriges antes de añadir.
+- **Alimentos propios**: crea los tuyos con los datos de la etiqueta.
+
+## Más ejercicios: wger
+
+En **Arsenal → Biblioteca** puedes elegir la fuente **wger**: cientos de ejercicios de la base libre [wger](https://wger.de) (CC BY-SA 4.0) con nombres e instrucciones en español. Se descargan al abrirla y se añaden a tu arsenal igual que los de Free Exercise DB.
+
 ## Base: tu día de un vistazo
 
 - **Cardio semanal**: anillo con puntos (1 por minuto moderado, 2 por minuto intenso). Meta por defecto 150 (recomendación de la OMS).

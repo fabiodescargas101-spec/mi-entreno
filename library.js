@@ -128,5 +128,51 @@
     return cache;
   }
 
-  window.LIBRARY = { load, convert, EQUIP_FILTERS, MUSCLE, hasSpanish: (id) => !!NAMES[id], SOURCE: 'https://github.com/yuhonas/free-exercise-db' };
+  // ---------- Segunda fuente: wger (https://wger.de), ejercicios libres con traducción al español (CC BY-SA 4.0) ----------
+  const WGER = 'https://wger.de/api/v2/exerciseinfo/?limit=200&offset=';
+  const W_MUSCLE = { 1: 'biceps', 2: 'shoulders', 3: 'chest', 4: 'chest', 5: 'triceps', 6: 'abdominals', 7: 'calves', 8: 'glutes', 9: 'traps', 10: 'quadriceps', 11: 'hamstrings', 12: 'lats', 13: 'biceps', 14: 'abdominals', 15: 'calves' };
+  const W_EQUIP = { 1: 'barbell', 2: 'e-z curl bar', 3: 'dumbbell', 4: 'body only', 5: 'exercise ball', 6: 'other', 7: 'body only', 8: 'other', 9: 'other', 10: 'kettlebells', 11: 'bands' };
+  const W_CAT = { 8: 'Brazos', 9: 'Piernas', 10: 'Abdomen', 11: 'Pecho', 12: 'Espalda', 13: 'Hombros', 14: 'Piernas', 15: 'Cardio' };
+  const W_LANG = { es: 4, en: 2 };
+  const strip = (h) => String(h || '').replace(/<li>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ');
+  function convertWger(x) {
+    const tr = (x.translations || []), es = tr.find((t) => t.language === W_LANG.es), en = tr.find((t) => t.language === W_LANG.en);
+    const t = es || en; if (!t || !t.name) return null;
+    const keys = [...new Set([...(x.muscles || []), ...(x.muscles_secondary || [])].map((m) => W_MUSCLE[m.id]).filter(Boolean))];
+    const prim = [...new Set((x.muscles || []).map((m) => W_MUSCLE[m.id]).filter(Boolean))];
+    const eq = (x.equipment || []).map((e) => W_EQUIP[e.id] || 'other');
+    const equipment = eq.find((e) => e !== 'body only') || 'body only';
+    const cardio = x.category && x.category.id === 15;
+    const steps = strip(t.description).split(/\n|(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map((v) => v.trim()).filter((v) => v.length > 2);
+    const imgs = (x.images || []).sort((a, b) => (b.is_main ? 1 : 0) - (a.is_main ? 1 : 0)).map((i) => i.image).filter(Boolean);
+    const groups = [...new Set([W_CAT[x.category && x.category.id], ...keys.map((k) => GROUP[k])].filter(Boolean))];
+    const raw = { equipment, primaryMuscles: prim.length ? prim : keys };
+    const ex = {
+      id: 'wger:' + x.id, libId: 'wger-' + x.id, source: 'lib', origin: 'wger',
+      name: t.name.trim(), originalName: es && en && en.name !== es.name ? en.name : '',
+      groups: groups.slice(0, 4).length ? groups.slice(0, 4) : ['Cardio'], level: 2, met: cardio ? 7 : 4.5,
+      type: cardio || /plank|plancha|isom|stretch|estir/i.test(t.name) ? 'time' : 'reps', n: cardio ? 45 : 12, secPerRep: 3,
+      muscles: (raw.primaryMuscles).map((m) => MUSCLE[m] || m), muscleKeys: keys,
+      equipment: EQUIP[equipment] || 'Otro', steps: steps.length ? steps : ['Sin instrucciones en la base de datos.'], stepsLang: es ? 'es' : 'en',
+      images: imgs.slice(0, 2),
+    };
+    return { raw, ex, hasEs: !!es };
+  }
+  let wcache = null;
+  async function loadWger(onProgress) {
+    if (wcache) return wcache;
+    const out = []; let url = WGER + '0', page = 0;
+    while (url && page < 12) {
+      const r = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error('No se pudo descargar wger (' + r.status + ')');
+      const d = await r.json(); page++;
+      (d.results || []).forEach((x) => { const c = convertWger(x); if (c) out.push(c); });
+      if (onProgress) onProgress(out.length, d.count);
+      url = d.next ? d.next.replace(/^http:/, 'https:') : null;
+    }
+    wcache = out.sort((a, b) => (b.hasEs - a.hasEs) || a.ex.name.localeCompare(b.ex.name));
+    return wcache;
+  }
+
+  window.LIBRARY = { load, loadWger, convert, EQUIP_FILTERS, MUSCLE, hasSpanish: (id) => !!NAMES[id], SOURCE: 'https://github.com/yuhonas/free-exercise-db', WGER_SOURCE: 'https://wger.de' };
 })();
