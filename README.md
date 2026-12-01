@@ -17,7 +17,7 @@ Las calorías se calculan con el método MET: `kcal = MET × 3,5 × peso ÷ 200 
 ## Modo combate
 
 - **Tema** negro, naranja y rojo.
-- **Avatar animado** que hace cada ejercicio. Clases: **Atleta** y **Atleta (ella)** (humanos), **Spartan** (visor dorado), **Gear** (hombreras y pañuelo rojo), **Slayer** (armadura infernal) y **Ninja** (bufanda roja). Se elige en Ajustes.
+- **Avatar animado** que hace cada ejercicio. Clases: **Atleta** y **Atleta (ella)** (humanos), **Sombra** (silueta negra con detalles blancos), y siluetas negras con armadura encima: **Spartan** (verde olivo), **Veterano** (gris con franjas ámbar) (visor dorado), **Gear** (hombreras y pañuelo rojo), **Slayer** (armadura infernal) y **Ninja** (bufanda roja). Se elige en Ajustes.
 - **Nombres de guerra**: misiones como *Sprint Spartan*, *Abs Spartanas*, *Bloqueo de Armadura Spartan*, *Protocolo Slayer*, *Sigilo Ninja*… y ejercicios como *Burpees del Infierno*, *Cobertura de Gears*, *Ascensor Gravitatorio* o *Pica del Clan Hayabusa*. Debajo siempre aparece el nombre real.
 - **XP y rangos**: cada misión da XP (calorías + bonus). Rangos: Recluta → Pelotón Delta · Novato → Soldado de la COG → Paracaidista ODST → Spartan → Spartan Veterano → Slayer → Maestro Ninja del Dragón → Leyenda.
 

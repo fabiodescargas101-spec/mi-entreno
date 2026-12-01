@@ -224,9 +224,11 @@
   const CLASSES = {
     atleta: { name: 'Atleta', desc: 'Humano, sin armadura. Se ve claro cada movimiento.', skin: '#d6a07a', top: '#2a2f38', bottom: '#20242b', shoe: '#ff6b1a', hair: '#2a1d16', accent: '#ff6b1a', human: true },
     atleta2: { name: 'Atleta (ella)', desc: 'Humana, ropa deportiva y coleta.', skin: '#e3b08c', top: '#3a2a3f', bottom: '#22232b', shoe: '#ff3b30', hair: '#3b2416', accent: '#ff3b30', human: true, ponytail: true },
-    spartan: { name: 'Spartan', desc: 'Supersoldado blindado. Visor dorado, cero excusas.', skin: '#b9bd9c', top: '#8e9277', bottom: '#5f6350', shoe: '#3d4033', accent: '#ffb21a' },
-    gear: { name: 'Gear', desc: 'Soldado de la COG. Hombreras enormes y pañuelo rojo.', skin: '#b4aca6', top: '#8a837d', bottom: '#5c5550', shoe: '#3a3532', accent: '#ff3b30', pads: true },
-    slayer: { name: 'Slayer', desc: 'Armadura de combate infernal. Rasga y desgarra.', skin: '#a8957d', top: '#7d6c58', bottom: '#5a4b3c', shoe: '#3a3128', accent: '#ff5a1f' },
+    sombra: { name: 'Sombra', desc: 'Silueta negra con detalles blancos. Limpia y clara.', sil: true, accent: '#e9f2ff' },
+    spartan: { name: 'Spartan', desc: 'Silueta negra con armadura verde olivo y visor dorado.', armor: true, plate: '#5f7046', edge: '#a9bb82', stripe: '#d9a33a', visor: '#f2a51c', accent: '#ffb21a' },
+    veterano: { name: 'Veterano', desc: 'Armadura gris de campaña, gastada y con franjas ámbar.', armor: true, plate: '#5c6052', edge: '#a6aa94', stripe: '#e0a83a', visor: '#c98a1c', accent: '#e0a83a' },
+    gear: { name: 'Gear', desc: 'Armadura pesada gris con hombreras enormes y detalles rojos.', armor: true, plate: '#6d6863', edge: '#b4aca6', stripe: '#ff3b30', visor: '#ff3b30', accent: '#ff3b30', bigPads: true },
+    slayer: { name: 'Slayer', desc: 'Armadura de combate verde y café, visor rojo infernal.', armor: true, plate: '#556042', edge: '#a8957d', stripe: '#ff5a1f', visor: '#ff5a1f', accent: '#ff5a1f', horns: true },
     ninja: { name: 'Ninja', desc: 'Del linaje del Dragón. Rápido, silencioso, letal.', skin: '#8f8f99', top: '#2b2b31', bottom: '#26262b', shoe: '#1b1b1f', accent: '#e11d2e', scarf: true },
   };
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = (s) => Math.round(((n >> s) & 255) * f); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
@@ -275,13 +277,24 @@
     D['b' + j] = (f) => V.lerp(f[top], f[j], 0.55);
   });
   ['w1', 'w2', 'f1', 'f2'].forEach((j) => { const mid = j[0] === 'w' ? 'e' + j[1] : 'k' + j[1]; D['c' + j] = (f) => V.lerp(f[mid], f[j], 0.45); });
-  const pt = (f, key) => (D[key] ? D[key](f) : f[key]);
+  const pt = (f, key) => {
+    if (D[key]) return D[key](f);
+    if (key[1] === ':') { const [, a, b, t] = key.split(':'); return V.lerp(pt(f, a), pt(f, b), +t); } // 'L:a:b:t' = punto entre a y b
+    return f[key];
+  };
+  const up = (f) => V.norm(V.sub(f.h, f.n));
+  D.visA = (f) => V.add(V.add(f.h, V.mul(faceDir(f), 3.4)), V.mul(up(f), 2.2));
+  D.visB = (f) => V.add(V.add(f.h, V.mul(faceDir(f), 3.9)), V.mul(up(f), -1.2));
+  D.crest = (f) => V.add(f.h, V.mul(up(f), 6.5));
+  D.hornA = (f) => V.add(V.add(f.h, V.mul(up(f), 5)), V.mul(faceDir(f), -2));
+  D.hornB = (f) => V.add(V.add(f.h, V.mul(up(f), 10)), V.mul(faceDir(f), -6));
   const r1 = (v) => Math.round(v * 10) / 10;
 
   let uidN = 0;
   function figure(exId, opts = {}) {
     const avatar = opts.avatar && CLASSES[opts.avatar] ? opts.avatar : 'atleta';
-    const c = CLASSES[avatar];
+    const c = { ...CLASSES[avatar] };
+    if (c.sil || c.armor) { c.skin = c.top = c.bottom = c.shoe = '#0b0c10'; c.human = false; } // silueta negra
     let seq = (ANIM[exId] || ['stand', 'standFwd']).slice();
     const props = seq.filter((s) => PROPS.includes(s)); seq = seq.filter((s) => !PROPS.includes(s));
     const frames = seq.map((k) => S[k] || S.stand);
@@ -305,7 +318,7 @@
     // Colores: lado lejano más oscuro para dar profundidad
     const skinN = c.skin, skinF = shade(c.skin, 0.68), topC = c.top, topF = shade(c.top, 0.75), botN = c.bottom, botF = shade(c.bottom, 0.7);
     const armTop = c.human ? skinN : c.top, armTopF = c.human ? skinF : topF;
-    const OUT = '#0b0b0d';
+    const OUT = c.sil || c.armor ? '#e9eef5' : '#0b0b0d'; // silueta negra con contorno blanco
     const limb = (side) => { // side 2 = lejano, 1 = cercano
       const far = side === '2';
       const sk = far ? skinF : skinN, bo = far ? botF : botN, at = far ? armTopF : armTop, sh = far ? shade(c.shoe, 0.7) : c.shoe;
@@ -319,21 +332,63 @@
     const torso = [['n', 'p', 13.5, topC], ['shoulderCap', 'chest', 16.5, topC], ['waist', 'hipTop', 12.5, topC], ['hipTop', 'p', 13, botN]];
     const parts = []; // [tipo, args]
     const pushSeg = (arr) => arr.forEach((s) => parts.push(['l', s]));
-    pushSeg(L2.leg); pushSeg(L2.arm); parts.push(['d', L2.hand]);
-    pushSeg(L1.leg);
+    // Detalles blancos de la silueta y placas de armadura encima
+    const W = (a, b, w = 0.7, op = 0.75) => parts.push(['w', [a, b, w, op]]);
+    const P = (a, b, w, col, edge) => parts.push(['P', [a, b, w, col, edge]]);
+    const Pd = (a, r, col) => parts.push(['D', [a, r, col]]);
+    const silDetail = (side, legOnly) => {
+      if (!(c.sil || c.armor)) return;
+      if (legOnly) { W(`L:p:k${side}:.2`, `L:p:k${side}:.85`, 0.6, 0.45); parts.push(['r', [`k${side}`, 2.6]]); W(`L:k${side}:f${side}:.15`, `L:k${side}:f${side}:.8`, 0.6, 0.45); }
+      else { W(`L:n:e${side}:.25`, `L:n:e${side}:.85`, 0.6, 0.45); parts.push(['r', [`e${side}`, 2.2]]); }
+    };
+    const armorLeg = (side) => {
+      if (!c.armor) return;
+      const far = side === '2', pl = far ? shade(c.plate, 0.72) : c.plate, ed = far ? shade(c.edge, 0.72) : c.edge;
+      P(`L:p:k${side}:.22`, `L:p:k${side}:.78`, 10.6, pl, ed); Pd(`k${side}`, 4.2, pl);
+      P(`L:k${side}:f${side}:.18`, `L:k${side}:f${side}:.82`, 8.6, pl, ed);
+      P(`L:k${side}:f${side}:.86`, `f${side}`, 7.4, pl); P(`f${side}`, `toe${side}`, 6.4, pl);
+      if (!far) W(`L:p:k${side}:.3`, `L:p:k${side}:.62`, 0.9, 1, c.stripe);
+    };
+    const armorArm = (side) => {
+      if (!c.armor) return;
+      const far = side === '2', pl = far ? shade(c.plate, 0.72) : c.plate, ed = far ? shade(c.edge, 0.72) : c.edge;
+      P(`L:n:e${side}:.4`, `L:n:e${side}:.82`, 7.2, pl, ed);
+      P(`L:e${side}:w${side}:.3`, `L:e${side}:w${side}:.92`, 7, pl, ed);
+      P(`L:n:e${side}:.05`, `L:n:e${side}:.3`, c.bigPads ? 10 : 8.4, pl, ed);
+    };
+    pushSeg(L2.leg); silDetail('2', true); armorLeg('2');
+    pushSeg(L2.arm); silDetail('2'); armorArm('2'); parts.push(['d', L2.hand]);
+    pushSeg(L1.leg); silDetail('1', true); armorLeg('1');
     parts.push(['l', ['n', 'neckTop', 5.6, c.human ? skinN : shade(c.skin, 0.85)]]);
     pushSeg(torso);
+    if (c.sil || c.armor) { W('L:n:p:.1', 'L:n:p:.88', 0.7, 0.6); W('L:n:p:.78', 'L:n:p:.8', 12.5, 0.5); }
+    if (c.armor) {
+      P('shoulderCap', 'L:n:p:.44', 18, c.plate, c.edge); P('L:n:p:.5', 'L:n:p:.7', 11.5, shade(c.plate, 0.82), c.edge);
+      P('L:n:p:.8', 'L:n:p:.86', 14, shade(c.plate, 0.55)); W('L:n:p:.2', 'L:n:p:.32', 1, 1, c.stripe);
+    }
     if (c.pads) parts.push(['d', ['shoulderCap', 7.2, c.skin]]);
     parts.push(['head']);
-    pushSeg(L1.arm); parts.push(['d', L1.hand]);
+    pushSeg(L1.arm); silDetail('1'); armorArm('1'); parts.push(['d', L1.hand]);
     if (props.includes('db')) parts.push(['d', ['w1', 4.6, '#1d1d22']]); // mancuerna / peso al pecho
     // 1.ª pasada: contorno oscuro · 2.ª pasada: color
-    const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + 2.4, OUT) : k === 'd' ? dot(a[0], a[1] + 1.2, OUT) : dot('h', 8.4, OUT)).join('');
+    const thin = c.sil || c.armor ? 1.5 : 2.4; // contorno blanco fino en las siluetas
+    const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + thin, OUT) : k === 'd' ? dot(a[0], a[1] + thin / 2, OUT) : k === 'head' ? dot('h', (c.armor ? 7.9 : 7.3) + thin / 2, OUT) : '').join('');
     const head = () => {
+      if (c.armor) return dot('h', 8.6, '#0b0b0d') + dot('h', 7.9, c.plate) + (c.horns ? line('hornA', 'hornB', 2.6, c.edge) : line('h', 'crest', 2.2, shade(c.plate, 0.8))) +
+        line('visA', 'visB', 6.2, '#0b0b0d') + line('visA', 'visB', 4.8, c.visor, ' class="visor"');
+      if (c.sil) return dot('h', 7.3, '#0b0c10');
       if (c.human) return dot('hair', 7.2, c.hair) + dot('face', 6.6, skinN) + (c.ponytail ? line('hair', 'tail', 3.6, c.hair) : '');
       return dot('h', 7.3, c.skin) + dot('visor', 3, c.accent, ' class="visor"') + (c.scarf ? line('neckTop', 'scarf', 2.4, c.accent) : '');
     };
-    const fill = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2], a[3]) : k === 'd' ? dot(a[0], a[1], a[2]) : head()).join('');
+    const fill = parts.map(([k, a]) => {
+      if (k === 'l') return line(a[0], a[1], a[2], a[3]);
+      if (k === 'd') return dot(a[0], a[1], a[2]);
+      if (k === 'w') return line(a[0], a[1], a[2], a[4] || '#e9eef5', ` opacity="${a[3]}"`);
+      if (k === 'r') return dot(a[0], a[1], 'none', ' stroke="#e9eef5" stroke-width=".6" opacity=".6"');
+      if (k === 'P') return line(a[0], a[1], a[2] + 1.4, '#0b0b0d') + line(a[0], a[1], a[2], a[3]) + (a[4] ? line(a[0], a[1], 0.9, a[4], ' opacity=".7" stroke-dasharray="0 2.2 1000"') : '');
+      if (k === 'D') return dot(a[0], a[1] + 0.7, '#0b0b0d') + dot(a[0], a[1], a[2]);
+      return head();
+    }).join('');
     // franja de color en la camiseta / armadura
     // Silueta fantasma de la posición final para ver el recorrido del movimiento
     let ghost = '';
