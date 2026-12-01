@@ -394,15 +394,45 @@ function logModal(k) {
     <div class="row"><button class="btn" data-action="save-log" data-k="${k}">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>`);
   setTimeout(() => $('#log-v')?.focus(), 50);
 }
-function activityModal() {
-  openModal(`<h2>Registrar actividad</h2>
-    <p class="muted small">Para lo que haces fuera de la app: subir el cerro, correr, bici, fútbol…</p>
-    <label>Tipo<select id="a-type">${PG.ACTIVITIES.map(([id, n, ic]) => `<option value="${id}">${ic} ${n}</option>`).join('')}</select></label>
-    <div class="row"><label>Minutos<input id="a-min" type="number" inputmode="numeric" min="1" max="1000" placeholder="60"></label><label>Fecha<input id="a-date" type="date" value="${todayStr()}" max="${todayStr()}"></label></div>
-    <div class="row"><label>Distancia (km, opcional)<input id="a-km" type="text" inputmode="decimal" placeholder="—"></label><label>Desnivel + (m, opcional)<input id="a-gain" type="number" inputmode="numeric" placeholder="—"></label></div>
-    <label>Esfuerzo<select id="a-eff"><option value="0.85">Suave</option><option value="1" selected>Normal</option><option value="1.2">Duro</option></select></label>
-    <p class="muted small">Calorías = MET × peso × tiempo, más el trabajo de subir tu peso por el desnivel. Suma XP, puntos cardio y calorías del día.</p>
-    <div class="row"><button class="btn" data-action="save-activity">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>`);
+let actEdit = null; // id de la actividad que se edita
+function activityModal(id) {
+  const old = id ? state.sessions.find((x) => x.id === id) : null; actEdit = old ? id : null;
+  const A0 = (old && old.activity) || {}, start = old ? new Date(old.date) : null;
+  const min = old ? Math.round(old.durationSec / 60) : '';
+  const v = (x) => (x == null || x === '' ? '' : String(x).replace('.', ','));
+  openModal(`<h2>${old ? 'Editar actividad' : 'Registrar actividad'}</h2>
+    <p class="muted small">Copia los datos de tu reloj o app (Amazfit, Strava, Google Fit…). Solo los minutos son obligatorios.</p>
+    <label>Tipo<select id="a-type">${PG.ACTIVITIES.map(([aid, n, ic]) => `<option value="${aid}" ${A0.type === aid ? 'selected' : ''}>${ic} ${n}</option>`).join('')}</select></label>
+    <div class="row"><label>Fecha<input id="a-date" type="date" value="${start ? todayStr(start) : todayStr()}" max="${todayStr()}"></label><label>Hora de inicio<input id="a-time" type="time" value="${start ? start.toTimeString().slice(0, 5) : ''}"></label></div>
+    <div class="row"><label>Duración (horas)<input id="a-h" type="number" inputmode="numeric" min="0" max="24" value="${min ? Math.floor(min / 60) || '' : ''}" placeholder="0"></label><label>y minutos<input id="a-min" type="number" inputmode="numeric" min="0" max="999" value="${min ? min % 60 : ''}" placeholder="45"></label></div>
+    <div class="row"><label>Distancia (km)<input id="a-km" type="text" inputmode="decimal" value="${v(A0.km)}" placeholder="—"></label><label>Desnivel + (m)<input id="a-gain" type="number" inputmode="numeric" value="${v(A0.gain)}" placeholder="—"></label></div>
+    <div class="row"><label>Calorías del reloj<input id="a-kcal" type="number" inputmode="numeric" value="${A0.watchKcal || ''}" placeholder="auto"></label><label>Pulso medio (lpm)<input id="a-hr" type="number" inputmode="numeric" value="${A0.hr || ''}" placeholder="—"></label></div>
+    <div class="row"><label>Pulso máximo<input id="a-hrmax" type="number" inputmode="numeric" value="${A0.hrMax || ''}" placeholder="—"></label><label>Esfuerzo<select id="a-eff">${[['0.85', 'Suave'], ['1', 'Normal'], ['1.2', 'Duro']].map(([k, l]) => `<option value="${k}" ${String(A0.eff || 1) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <label>Notas (opcional)<input id="a-note" value="${esc(A0.note || '')}" placeholder="Ruta, cómo te sentiste…"></label>
+    <div class="q-prev" id="a-prev"></div>
+    <p class="muted small">Si pones las calorías del reloj se usan esas; si no, se estiman con MET × peso × tiempo más el trabajo de subir el desnivel. Con el pulso medio calculo si fue esfuerzo moderado o intenso (puntos cardio).</p>
+    <div class="row"><button class="btn" data-action="save-activity">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>
+    ${old ? `<button class="btn ghost danger block" data-action="del-session" data-id="${old.id}">Borrar actividad</button>` : ''}`);
+  activityPreview();
+}
+function activityInputs() {
+  const a = ACT[$('#a-type').value], h = toNum($('#a-h').value) || 0, m = toNum($('#a-min').value) || 0, min = h * 60 + m;
+  const km = toNum($('#a-km').value), gain = toNum($('#a-gain').value), eff = toNum($('#a-eff').value) || 1, wk = toNum($('#a-kcal').value), hr = toNum($('#a-hr').value), hrMax = toNum($('#a-hrmax').value);
+  const kg = currentWeight(), y = toNum(state.profile.birthYear), maxHr = y ? 220 - (new Date().getFullYear() - y) : 190;
+  let met = a.met * eff;
+  if (hr) { const pct = hr / maxHr; met = pct >= 0.77 ? Math.max(met, 7) : pct >= 0.64 ? clamp(met, 3.5, 6.9) : Math.min(met, 3.4); }
+  const est = Math.round(kcalFor(met, min * 60, kg) + (gain ? kg * gain * 0.0094 : 0)); // subir tu peso: rendimiento muscular ~25 %
+  const kcal = wk || est;
+  if (wk && min) met = clamp(wk / (3.5 * kg / 200 * min), 2, 16); // intensidad real según las calorías del reloj
+  return { a, min, km, gain, eff, wk, hr, hrMax, kcal, est, met, maxHr };
+}
+function activityPreview() {
+  const el = $('#a-prev'); if (!el) return;
+  const x = activityInputs(); if (!x.min) { el.innerHTML = ''; return; }
+  const pace = x.km ? x.min / x.km : null;
+  const zone = x.hr ? (x.hr / x.maxHr >= 0.77 ? 'intenso' : x.hr / x.maxHr >= 0.64 ? 'moderado' : 'suave') : x.met >= 6 ? 'intenso' : x.met >= 3 ? 'moderado' : 'suave';
+  el.innerHTML = `<div class="stats">${stat(num(x.kcal, 0), x.wk ? 'kcal (reloj)' : 'kcal (estimado)')}${pace ? stat(`${Math.floor(pace)}:${String(Math.round(pace % 1 * 60)).padStart(2, '0')}`, 'min/km') : ''}${x.km ? stat(num(x.km / (x.min / 60), 1), 'km/h') : ''}${stat('+' + num(ptsFor(x.met, x.min * 60), 0), 'pts cardio')}</div>
+    <p class="muted small center">Esfuerzo ${zone}${x.hr ? ` (${num(x.hr / x.maxHr * 100, 0)} % de tu pulso máximo estimado, ${x.maxHr} lpm)` : ''}${x.wk && x.est ? ` · mi estimación serían ${num(x.est, 0)} kcal` : ''}</p>`;
 }
 function measureModal() {
   const last = sortedMeasures().slice(-1)[0] || {};
@@ -952,7 +982,9 @@ function renderProgreso() {
         return `<li><span>${fmtDay(w.date, { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' })}</span><b>${num(w.kg)} kg</b><small class="${d < 0 ? 'down' : d > 0 ? 'up' : 'muted'}">${prev ? (d > 0 ? '+' : '') + num(d) : ''}</small>${w.waist ? `<small class="muted">cintura ${num(w.waist)}</small>` : '<small></small>'}<button class="x" data-action="del-weight" data-date="${w.date}" aria-label="Borrar">✕</button></li>`; }).join('')}</ul>` : '<p class="muted">Sin registros todavía.</p>'}
     </div>
     <div class="card"><h3>Historial de misiones</h3>
-      ${sessions.length ? `<ul class="log">${sessions.slice(0, 40).map((s) => `<li><span>${new Date(s.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><b class="grow">${esc(s.routineName)}</b><small>${fmtMin(s.durationSec)}</small><small>${num(s.kcal, 0)} kcal</small><button class="x" data-action="del-session" data-id="${s.id}" aria-label="Borrar">✕</button></li>`).join('')}</ul>` : '<p class="muted">Ninguna misión todavía. El campo de batalla te espera.</p>'}
+      <button class="btn ghost small" data-action="log" data-k="activity">+ Actividad del reloj (correr, cerro, bici…)</button>
+      ${sessions.length ? `<ul class="log">${sessions.slice(0, 40).map((s) => { const ac = s.activity; const pace = ac && ac.km ? s.durationSec / 60 / ac.km : null;
+        return `<li${ac ? ` class="act-li" data-action="edit-activity" data-id="${s.id}"` : ''}><span>${new Date(s.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><b class="grow">${esc(s.routineName)}${ac ? `<small class="muted sub">${pace ? `${Math.floor(pace)}:${String(Math.round(pace % 1 * 60)).padStart(2, '0')} min/km` : ''}${ac.hr ? ` · ❤ ${ac.hr} lpm` : ''}${ac.watchKcal ? ' · reloj' : ''}${ac.note ? ' · ' + esc(ac.note) : ''}</small>` : ''}</b><small>${fmtMin(s.durationSec)}</small><small>${num(s.kcal, 0)} kcal</small>${ac ? '<span class="muted">✎</span>' : `<button class="x" data-action="del-session" data-id="${s.id}" aria-label="Borrar">✕</button>`}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguna misión todavía. El campo de batalla te espera.</p>'}
     </div>`;
 }
 function weightModal() {
@@ -1350,7 +1382,8 @@ function onClick(ev) {
       return;
     }
     case 'del-weight': if (confirm('¿Borrar este registro de peso?')) { state.weights = state.weights.filter((w) => w.date !== el.dataset.date); save(); render(); } return;
-    case 'del-session': if (confirm('¿Borrar este entreno del historial?')) { state.sessions = state.sessions.filter((s) => s.id !== id); save(); render(); } return;
+    case 'del-session': if (confirm('¿Borrar este entreno del historial?')) { state.sessions = state.sessions.filter((s) => s.id !== id); save(); closeModal(); render(); } return;
+    case 'edit-activity': return activityModal(id);
     case 'range': range = +el.dataset.v; return render();
     case 'routine': return showRoutine(id, false, el.dataset.prog ? { pid: el.dataset.prog, day: +el.dataset.day } : null);
     case 'focus': focusKey = el.dataset.k; return renderEntrenar();
@@ -1381,15 +1414,16 @@ function onClick(ev) {
     }
     case 'water-add': setDay(todayStr(), { water: (dayLog().water || 0) + +el.dataset.ml }); save(); render(); toast(`+${el.dataset.ml} ml de agua`); return;
     case 'save-activity': {
-      const a = ACT[$('#a-type').value], min = toNum($('#a-min').value), km = toNum($('#a-km').value), gain = toNum($('#a-gain').value), eff = toNum($('#a-eff').value) || 1;
-      const date = $('#a-date').value || todayStr();
-      if (!min || min < 1 || min > 1000) return toast('Escribe los minutos');
-      const kg = currentWeight(), met = a.met * eff;
-      const kcal = Math.round(kcalFor(met, min * 60, kg) + (gain ? kg * gain * 0.0094 : 0)); // subir tu peso: rendimiento muscular ~25 %
-      const when = date === todayStr() ? new Date() : new Date(parseDay(date).getTime() + 12 * 3600000);
-      const s = { id: uid(), date: new Date(when.getTime() - min * 60000).toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${a.name}${km ? ` · ${num(km)} km` : ''}${gain ? ` · +${num(gain, 0)} m` : ''}`,
-        durationSec: Math.round(min * 60), activeSec: Math.round(min * 60), kcal, xp: Math.round(Math.min(kcal, 800) + 25), met, activity: { type: a.id, km: km || undefined, gain: gain || undefined }, exercises: [] };
-      state.sessions.push(s); save(); closeModal(); render(); toast(`Guardado: ${a.name} · ${kcal} kcal · +${s.xp} XP`); return;
+      const x = activityInputs(), date = $('#a-date').value || todayStr(), time = $('#a-time').value;
+      if (!x.min || x.min > 1440) return toast('Escribe la duración');
+      const startAt = time ? new Date(parseDay(date).getTime() + (+time.slice(0, 2)) * 3600000 + (+time.slice(3, 5)) * 60000)
+        : date === todayStr() ? new Date(Date.now() - x.min * 60000) : new Date(parseDay(date).getTime() + 12 * 3600000 - x.min * 60000);
+      const note = $('#a-note').value.trim();
+      const s = { id: actEdit || uid(), date: startAt.toISOString(), routineId: 'act-' + x.a.id, routineName: `${x.a.icon} ${x.a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''}${x.gain ? ` · +${num(x.gain, 0)} m` : ''}`,
+        durationSec: Math.round(x.min * 60), activeSec: Math.round(x.min * 60), kcal: x.kcal, xp: Math.round(Math.min(x.kcal, 800) + 25), met: Math.round(x.met * 10) / 10,
+        activity: { type: x.a.id, km: x.km || undefined, gain: x.gain || undefined, watchKcal: x.wk || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: x.eff, note: note || undefined }, exercises: [] };
+      state.sessions = state.sessions.filter((o) => o.id !== s.id).concat([s]);
+      save(); closeModal(); render(); toast(`${actEdit ? 'Actualizado' : 'Guardado'}: ${x.a.name} · ${x.kcal} kcal · +${s.xp} XP`); actEdit = null; return;
     }
     case 'save-measure': {
       const date = $('#m-date').value || todayStr(), m = { date };
@@ -1499,6 +1533,7 @@ if (!NATIVE) window.addEventListener('popstate', () => {
   lastBack = Date.now(); toast('Pulsa atrás otra vez para salir'); history.pushState({ app: true }, '');
 });
 document.addEventListener('input', (ev) => {
+  if (ev.target.id && ev.target.id.startsWith('a-')) activityPreview();
   if (ev.target.id === 'ex-q') { exQuery = ev.target.value; renderExList(); }
   if (ev.target.id === 'lib-q') { libQuery = ev.target.value; libShown = 40; renderLibList(); }
   if (ev.target.id === 'pick-q') {

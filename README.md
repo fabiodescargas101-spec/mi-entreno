@@ -101,7 +101,7 @@ En **Arsenal → Biblioteca** puedes elegir la fuente **wger**: cientos de ejerc
 
 - **Cardio semanal**: anillo con puntos (1 por minuto moderado, 2 por minuto intenso). Meta por defecto 150 (recomendación de la OMS).
 - **Pasos, Recuperación y Sueño**: pasos y sueño los anotas tú. La recuperación se estima con la carga de tus entrenos de las últimas 72 h y las horas que dormiste.
-- **＋ Registrar**: actividad (subir el cerro, correr, bici… con minutos, distancia y desnivel), medidas y grasa, comida, hidratación, sueño, pasos y peso.
+- **＋ Registrar**: actividad con los datos de tu reloj o app (tipo, fecha y hora, duración, distancia, desnivel, calorías, pulso medio y máximo, notas; calcula ritmo, velocidad y puntos cardio; se edita tocándola en el historial de Progreso), medidas y grasa, comida, hidratación, sueño, pasos y peso.
 - **🏃 Iniciar**: continúa tu campaña o repite tu última misión. **✎** cambia tus metas.
 
 ## Calorías gastadas (estimado)
