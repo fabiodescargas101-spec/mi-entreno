@@ -228,6 +228,7 @@ h3 { text-transform: uppercase; letter-spacing: .06em; font-size: 1rem; color: v
 .fig .ghost { opacity: .16; fill: none; }
 .fig .scene { fill: #1c1917; stroke: #34302c; stroke-width: .8; }
 .fig .snow { fill: #4a4540; }
+.fig .dbw { fill: #1d1d22; stroke: #55505a; stroke-width: .8; }
 .fig-stage { width: min(78vw, 300px); margin: 0 auto 6px; }
 .player-fig { width: min(70vw, 300px); margin-bottom: 0; }
 .mini-fig { width: 58px; flex: none; background: #0e0e10; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
@@ -512,3 +513,68 @@ a { color: var(--accent); }
 .ai-k { width: 70px; text-align: center; margin: 0; padding: 7px; }
 .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== Tema Nebulosa (turquesa, azul, verde y rosa sobre el espacio) ===== */
+:root[data-theme="nebula"] {
+  --bg: #04060c; --card: rgba(14, 22, 34, .82); --card-2: rgba(20, 34, 48, .86); --text: #eef7ff; --muted: #93a7b8; --line: #1f3344;
+  --accent: #36e3d0; --accent-2: #ff6fcf; --accent-soft: #0c2a33; --warn: #ffc2ea; --danger: #ff6b8a;
+  --grad: linear-gradient(135deg, #2fe0c8 0%, #2a8cff 55%, #c75cff 85%, #ff6fcf 100%);
+  --l1: #0d2a2a; --l1t: #5ff2d6; --l2: #0f2238; --l2t: #6fb8ff; --l3: #2e1030; --l3t: #ff86d9;
+  --shadow: 0 0 0 1px rgba(54,227,208,.05), 0 8px 26px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+:root[data-theme="nebula"] body {
+  background:
+    radial-gradient(42% 30% at 72% 14%, rgba(54, 227, 208, .16), transparent 70%),
+    radial-gradient(38% 28% at 22% 48%, rgba(42, 120, 255, .16), transparent 70%),
+    radial-gradient(30% 22% at 62% 62%, rgba(56, 200, 120, .10), transparent 70%),
+    radial-gradient(18% 14% at 80% 78%, rgba(255, 111, 207, .10), transparent 70%),
+    #04060c;
+  background-attachment: fixed;
+}
+:root[data-theme="nebula"] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .75;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 33% 72%, #ffe9d6, transparent),
+    radial-gradient(1.4px 1.4px at 58% 12%, #fff, transparent), radial-gradient(1px 1px at 81% 44%, #d9ecff, transparent),
+    radial-gradient(1.3px 1.3px at 92% 86%, #fff, transparent), radial-gradient(1px 1px at 46% 91%, #ffd9c2, transparent),
+    radial-gradient(1px 1px at 7% 63%, #fff, transparent), radial-gradient(1.6px 1.6px at 69% 31%, #fff4e6, transparent);
+  background-size: 260px 260px, 310px 310px, 370px 370px, 230px 230px, 410px 410px, 290px 290px, 340px 340px, 520px 520px;
+}
+:root[data-theme="nebula"] .top { background: rgba(4, 6, 12, .78); }
+:root[data-theme="nebula"] .nav { background: rgba(6, 10, 18, .92); }
+:root[data-theme="nebula"] .card { backdrop-filter: blur(6px); }
+:root[data-theme="nebula"] .stat, :root[data-theme="nebula"] .kcal-split > div, :root[data-theme="nebula"] .fat-box, :root[data-theme="nebula"] .m-val,
+:root[data-theme="nebula"] .ab-card, :root[data-theme="nebula"] .qchip, :root[data-theme="nebula"] .nact, :root[data-theme="nebula"] .log-opt { background: rgba(8, 16, 26, .8); }
+:root[data-theme="nebula"] .hero { border-color: #1d4650; background: radial-gradient(400px 200px at 0% 100%, rgba(54,227,208,.18), transparent 70%), radial-gradient(300px 160px at 100% 0%, rgba(255,111,207,.12), transparent 70%), var(--card-2); }
+:root[data-theme="nebula"] .accent-card { background: linear-gradient(135deg, #0b2b33, var(--card)); }
+:root[data-theme="nebula"] .xpbar span { background: linear-gradient(90deg, #5ff2d6, #6fb8ff, #ff86d9); box-shadow: 0 0 10px rgba(95,242,214,.5); }
+:root[data-theme="nebula"] .bar span { box-shadow: 0 0 12px rgba(54,227,208,.45); }
+:root[data-theme="nebula"] .btn { box-shadow: 0 4px 18px rgba(42,140,255,.3); }
+:root[data-theme="nebula"] .ring-fg { filter: drop-shadow(0 0 6px rgba(54,227,208,.6)); }
+:root[data-theme="nebula"] .ring.over .ring-fg { stroke: var(--accent-2); }
+:root[data-theme="nebula"] .cta-grad { background: linear-gradient(90deg, #2fe0c8, #2a8cff 55%, #ff6fcf); }
+:root[data-theme="nebula"] .banner.create { background: linear-gradient(135deg, #10706f, #1f4fb8 60%, #a23fbf); }
+:root[data-theme="nebula"] .banner .pill { color: #1f4fb8; }
+:root[data-theme="nebula"] .theme-fire { background: linear-gradient(135deg, #3a0f3f 0%, #8a2f9e 60%, #ff6fcf 130%); }
+:root[data-theme="nebula"] .theme-steel { background: linear-gradient(135deg, #0d2233 0%, #1d4a66 100%); }
+:root[data-theme="nebula"] .m-thumb, :root[data-theme="nebula"] .d-fig { background: radial-gradient(circle at 50% 80%, rgba(54,227,208,.22), transparent 70%), #0a1220; }
+:root[data-theme="nebula"] .xs-fig { background: radial-gradient(circle at 50% 70%, rgba(54,227,208,.16), transparent 60%), radial-gradient(circle at 80% 20%, rgba(255,111,207,.12), transparent 50%), #08101c; }
+:root[data-theme="nebula"] .mini-fig { background: #08101c; }
+:root[data-theme="nebula"] .mm-r.sel { filter: drop-shadow(0 0 6px rgba(54,227,208,.8)); }
+:root[data-theme="nebula"] .toast { background: var(--grad); }
+:root[data-theme="nebula"] .sheet { background: linear-gradient(180deg, #0f1a28, #080e18); border-top-color: var(--accent); }
+:root[data-theme="nebula"] .chip-sync.ok, :root[data-theme="nebula"] .streak-fire { color: var(--accent); }
+:root[data-theme="nebula"] .promo { box-shadow: 0 0 20px rgba(54,227,208,.5); }
+:root[data-theme="nebula"] .fig .ground { stroke: #1f3344; }
+:root[data-theme="nebula"] .fig .prop, :root[data-theme="nebula"] .fig .scene { fill: #0f1c2a; stroke: #26425a; }
+
+/* Informe de la misión */
+.ins-h { margin: 12px 0 4px; font-size: .82rem; }
+.ins-h.good { color: #4ade80; } .ins-h.bad { color: var(--accent-2); } .ins-h.flat { color: var(--muted); }
+.ins { list-style: none; padding: 0; margin: 0; }
+.ins li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ins li:last-child { border-bottom: 0; }
+.ins li span { font-size: 1.1rem; line-height: 1.3; }
+.ins li p { margin: 0; font-size: .93rem; }
+.ins li.good p { color: var(--text); } .ins li.flat p { color: var(--muted); }

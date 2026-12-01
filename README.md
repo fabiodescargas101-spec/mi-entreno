@@ -72,6 +72,18 @@ Google no permite iniciar sesión en Drive dentro de una app así, por eso la AP
 
 **Construirla:** `MIENTRENO_KEY_PASS=… android/build.sh` (Ubuntu: `sudo apt-get install aapt apksigner android-sdk-platform-23 dalvik-exchange zipalign default-jdk`). Sube `versionCode` y `versionName` en `android/AndroidManifest.xml` en cada versión. La clave de firma (`android/mientreno.keystore`) **no está en el repositorio** porque es público: guárdala en un lugar privado (por ejemplo tu Drive) y cópiala a `android/` para construir. Si se pierde, la siguiente APK no se podrá instalar encima y habría que desinstalar, así que antes exporta tus datos.
 
+## Informe de la misión (Progreso)
+
+Arriba de Progreso hay comentarios automáticos separados en **Logros**, **Por mejorar** y **Sin cambios o pendiente**: peso de esta semana contra la anterior, avance hacia la meta, entrenos y puntos cardio de la semana, campaña, cintura y % de grasa, calorías y proteína de los días registrados, pasos, sueño y músculos que no trabajaste.
+
+## Fuerza para correr
+
+Misiones **Fuerza para Correr** y **Motor de Carrera** (4 rondas, 3 veces por semana, 60 s entre rondas) con 8 ejercicios nuevos con peso (mancuerna, garrafa o mochila): sentadilla goblet, zancada atrás, piernas sobre la mancuerna, saltos laterales apoyado en silla, sentadilla split, zancada lateral, rodilla al pecho y pulsos de sentadilla. Están dentro de **Operación Cumbre** (ahora 20 misiones) y en el filtro 🏃 Fuerza para correr.
+
+## Colores
+
+En Ajustes → Colores eliges **🌌 Nebulosa** (fondo espacial turquesa, azul, verde y rosa, por defecto) o **🔥 Combate** (negro, naranja y rojo).
+
 ## Nutrición
 
 - **Contador del día**: calorías que te quedan según tu gasto estimado y tu objetivo, y barras de proteína, carbohidratos y grasa.

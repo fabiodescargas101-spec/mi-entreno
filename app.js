@@ -53,7 +53,7 @@ const defaults = () => ({
   days: {},            // registro diario: { [AAAA-MM-DD]: { steps?, sleep?, water?, kcalIn? } }
   food: {},            // comidas: { [AAAA-MM-DD]: [{ id, meal, fid, name, portion, qty, unit, g, kcal, p, c, f, src }] }
   customFoods: [],     // alimentos propios y productos guardados de Open Food Facts
-  settings: { sound: true, voice: true },
+  settings: { sound: true, voice: true, theme: 'nebula' },
 });
 const normalize = (s) => {
   const d = defaults();
@@ -263,7 +263,13 @@ function openModal(html) { modalBack = null; curView = null; $('#modal-body').in
 function closeModal() { modalBack = null; curView = null; $('#modal').classList.remove('open'); }
 function go(t) { tab = t; closeModal(); render(); window.scrollTo(0, 0); }
 
+function applyTheme() {
+  const t = state.settings.theme === 'combate' ? 'combate' : 'nebula';
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'nebula' ? '#04060c' : '#0a0a0b';
+}
 function render() {
+  applyTheme();
   const bb = $('#back-btn'); if (bb) bb.hidden = tab === 'hoy' && !(tab === 'ejercicios' && exMode !== 'mine');
   document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   ({ hoy: renderHoy, entrenar: renderEntrenar, ejercicios: renderEjercicios, nutricion: renderNutricion, progreso: renderProgreso, ajustes: renderAjustes })[tab]();
@@ -466,7 +472,7 @@ function soloParaTi() {
   ['r-pilar-hierro', 'r-torre-asalto', 'r-reconocimiento', 'r-forja-base', 'r-contraataque', 'r-hiit'].forEach(add);
   return out;
 }
-const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
+const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
 function quickList(q) {
   const all = allRoutines(), mins = (r) => routineEstimate(r).total / 60;
   if (q === 'recent') return ['Recientes', [...new Set([...state.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.routineId))].map(findRoutine).filter(Boolean)];
@@ -479,7 +485,7 @@ function quickList(q) {
   if (q.startsWith('goal:')) { const g = PG.GOALS.find((x) => x[0] === q.slice(5)); return [g[1], g[2].map(findRoutine).filter(Boolean)]; }
   if (q === 'foryou') return ['Solo para ti', soloParaTi(), 'Según tu objetivo, tu recuperación y los músculos que menos has trabajado esta semana.'];
   if (q === 'all') return ['Todas las misiones', all];
-  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta' };
+  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr' };
   return [names[q] || q, all.filter((r) => (r.tags || []).includes(q))];
 }
 function showQuick(q) {
@@ -855,6 +861,71 @@ function caloriesDetailHtml() {
       <div class="klegend small"><span><i class="k-ex"></i>Gastadas</span><span><i class="k-eat"></i>Comidas</span></div>
       <p class="muted small">Basal (Mifflin-St Jeor) + actividad diaria (por tus pasos o tu nivel de actividad) + entrenos y actividades (método MET, sin contar lo que gastarías en reposo). Es una estimación: ajústala según cómo cambie tu peso.</p></div>`;
 }
+// ---------- Informe: qué se logró, qué no y qué no cambia ----------
+function progressInsights() {
+  const out = [], add = (tone, icon, text) => out.push({ tone, icon, text });
+  const g = goalInfo(), ws = sortedWeights(), now = Date.now();
+  const avgKg = (from, to) => { const l = ws.filter((w) => { const t = parseDay(w.date).getTime(); return t >= now - from * DAY && t < now - to * DAY; }); return l.length ? l.reduce((a, w) => a + w.kg, 0) / l.length : null; };
+  // Peso: últimos 7 días contra los 7 anteriores
+  const w1 = avgKg(7, -1), w0 = avgKg(14, 7);
+  if (w1 != null && w0 != null) {
+    const d = w1 - w0, want = g.hasGoal ? (g.losing ? -1 : 1) : 0;
+    if (Math.abs(d) < 0.2) add('flat', '➖', `Tu peso casi no cambió esta semana (${d > 0 ? '+' : ''}${num(d, 2)} kg). ${want ? 'Si sigue así 2 semanas, ajusta calorías o suma una misión.' : ''}`);
+    else if (!want || Math.sign(d) === want) add('good', '✅', `${d < 0 ? 'Bajaste' : 'Subiste'} ${num(Math.abs(d), 2)} kg de media respecto a la semana pasada${want ? ', en la dirección de tu meta' : ''}.`);
+    else add('bad', '⚠️', `Tu peso ${d > 0 ? 'subió' : 'bajó'} ${num(Math.abs(d), 2)} kg esta semana, al revés de tu meta. Revisa lo que comes en Nutrición.`);
+  } else if (!ws.length) add('flat', '⚖️', 'Aún no hay pesos registrados: pésate 2 o 3 veces por semana para ver tendencias.');
+  else add('flat', '⚖️', 'Registra tu peso varias veces en las próximas dos semanas para comparar semana contra semana.');
+  if (g.hasGoal && !g.done && g.pct > 0) add(g.pct >= 50 ? 'good' : 'flat', '🎯', `Llevas el ${num(g.pct, 0)} % del camino a tu meta (${num(g.changed, 1)} de ${num(Math.abs(g.start - g.goal), 1)} kg).`);
+  if (g.done) add('good', '🏆', `¡Meta de peso conseguida! Estás en ${num(g.current)} kg.`);
+  // Entrenos: esta semana contra la anterior
+  const a = weekStats(0), b = weekStats(1);
+  if (a.count >= 3) add('good', '✅', `${a.count} entrenos esta semana: cumpliste el mínimo de 3.`);
+  else if (a.count) add('flat', '🏋️', `${a.count} entreno${a.count > 1 ? 's' : ''} esta semana; te falta${3 - a.count > 1 ? 'n' : ''} ${3 - a.count} para llegar a 3.`);
+  else add('bad', '⚠️', 'Todavía no entrenas esta semana. Una misión corta de 10 minutos ya cuenta.');
+  if (b.count && a.count < b.count) add('flat', '📉', `La semana pasada hiciste ${b.count} entrenos; esta vas con ${a.count}.`);
+  if (b.count && a.count > b.count) add('good', '📈', `Más entrenos que la semana pasada (${a.count} contra ${b.count}).`);
+  // Cardio
+  const pts = weekPoints(), pg = goalNum('cardioGoal', 150);
+  add(pts >= pg ? 'good' : pts >= pg / 2 ? 'flat' : 'bad', pts >= pg ? '❤️' : '🫀', pts >= pg ? `Meta de cardio cumplida: ${num(pts, 0)} de ${num(pg, 0)} puntos.` : `Cardio: ${num(pts, 0)} de ${num(pg, 0)} puntos esta semana (${num(pts / pg * 100, 0)} %).`);
+  // Campaña
+  const ap = activeProg();
+  if (ap) { const days = ap.st.last ? Math.floor((now - ap.st.last) / DAY) : 0;
+    add(days > 4 ? 'bad' : 'good', '🏔️', days > 4 ? `${ap.p.name}: llevas ${days} días sin avanzar (vas en el día ${ap.st.day + 1} de ${ap.p.days.length}).` : `${ap.p.name}: día ${ap.st.day + 1} de ${ap.p.days.length}. Vas al corriente.`); }
+  // Medidas
+  const ms = sortedMeasures();
+  if (ms.length >= 2) {
+    const f = ms[0], l = ms[ms.length - 1], dw = l.waist && f.waist ? l.waist - f.waist : null, ff = bodyFat(f), lf = bodyFat(l);
+    if (dw != null) add(dw < -0.4 ? 'good' : dw > 0.4 ? 'bad' : 'flat', dw < -0.4 ? '✅' : dw > 0.4 ? '⚠️' : '➖', dw < -0.4 ? `Tu cintura bajó ${num(-dw)} cm desde el ${fmtDay(f.date)}.` : dw > 0.4 ? `Tu cintura subió ${num(dw)} cm desde el ${fmtDay(f.date)}.` : `Tu cintura no ha cambiado desde el ${fmtDay(f.date)}.`);
+    if (ff && lf) add(lf < ff - 0.3 ? 'good' : lf > ff + 0.3 ? 'bad' : 'flat', '📏', `Grasa corporal: ${num(ff)} % → ${num(lf)} %.`);
+    const last = Math.floor((now - parseDay(l.date).getTime()) / DAY); if (last > 14) add('flat', '📏', `Hace ${last} días que no te mides: toca medir de nuevo.`);
+  } else add('flat', '📏', ms.length ? 'Mídete otra vez en 1 o 2 semanas para ver cambios en tus medidas.' : 'Toma tus medidas (Registrar › Medidas): a veces bajan centímetros aunque la báscula no se mueva.');
+  // Nutrición (últimos 7 días con registro)
+  const days = Array.from({ length: 7 }, (_, i) => todayStr(new Date(now - i * DAY))).filter((d) => eatenOn(d) > 0);
+  if (days.length) {
+    const T = macroTargets(), avg = days.reduce((s, d) => s + eatenOn(d), 0) / days.length, prot = days.reduce((s, d) => s + foodTotals(d).p, 0) / days.length;
+    const diff = avg - T.kcal;
+    add(Math.abs(diff) <= T.kcal * 0.1 ? 'good' : diff > 0 ? 'bad' : 'flat', '🍽️', `Comiste ${num(avg, 0)} kcal de media en ${days.length} día${days.length > 1 ? 's' : ''} registrados (meta ${num(T.kcal, 0)}): ${Math.abs(diff) <= T.kcal * 0.1 ? 'dentro de la meta' : diff > 0 ? `${num(diff, 0)} kcal de más al día` : `${num(-diff, 0)} kcal de menos al día`}.`);
+    if (prot) add(prot >= T.p * 0.85 ? 'good' : 'flat', '🥩', prot >= T.p * 0.85 ? `Proteína bien: ${num(prot, 0)} g de media (meta ${num(T.p, 0)} g).` : `Proteína baja: ${num(prot, 0)} g de media, meta ${num(T.p, 0)} g. Suma huevo, pollo, atún, frijoles o yogur griego.`);
+    if (days.length < 4) add('flat', '📝', 'Registra tus comidas más días para que el informe sea fiable.');
+  }
+  // Pasos y sueño
+  const last7 = Array.from({ length: 7 }, (_, i) => dayLog(todayStr(new Date(now - i * DAY))));
+  const st = last7.filter((d) => d.steps), sl = last7.filter((d) => d.sleep);
+  if (st.length) { const m = st.reduce((s, d) => s + d.steps, 0) / st.length, sg = goalNum('stepsGoal', 8000); add(m >= sg ? 'good' : 'flat', '👟', `Pasos: ${num(m, 0)} de media (meta ${num(sg, 0)}).`); }
+  if (sl.length) { const m = sl.reduce((s, d) => s + d.sleep, 0) / sl.length, sg = goalNum('sleepGoal', 8); add(m >= sg - 0.5 ? 'good' : 'bad', '🌙', m >= sg - 0.5 ? `Duermes bien: ${num(m)} h de media.` : `Duermes ${num(m)} h de media; con menos de ${num(sg)} h recuperas peor.`); }
+  // Músculos olvidados
+  const h = muscleHeat(state.sessions.filter((x) => new Date(x.date) >= new Date(now - 7 * DAY)));
+  if (Object.keys(h).length) { const miss = [['abdominals', 'abdomen'], ['quadriceps', 'piernas'], ['glutes', 'glúteos'], ['chest', 'pecho'], ['lats', 'espalda'], ['shoulders', 'hombros']].filter(([k]) => !(h[k] > 0.05)).map(([, l]) => l);
+    if (miss.length) add('flat', '🗺️', `Esta semana casi no trabajaste: ${miss.join(', ')}.`); }
+  return out;
+}
+function insightsCardHtml() {
+  const list = progressInsights();
+  const g = list.filter((x) => x.tone === 'good'), b = list.filter((x) => x.tone === 'bad'), f = list.filter((x) => x.tone === 'flat');
+  const sec = (title, arr, cls) => arr.length ? `<h4 class="ins-h ${cls}">${title}</h4><ul class="ins">${arr.map((x) => `<li class="${cls}"><span>${x.icon}</span><p>${x.text}</p></li>`).join('')}</ul>` : '';
+  return `<div class="card ins-card"><h3>📋 Informe de la misión</h3><p class="muted small">Esta semana comparada con la anterior y desde tu primer registro.</p>
+    ${sec('Logros', g, 'good')}${sec('Por mejorar', b, 'bad')}${sec('Sin cambios o pendiente', f, 'flat')}</div>`;
+}
 function renderProgreso() {
   const ws = sortedWeights();
   const since = range ? Date.now() - range * DAY : 0;
@@ -863,6 +934,7 @@ function renderProgreso() {
   const sessions = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date));
   const totKcal = state.sessions.reduce((a, s) => a + s.kcal, 0), totSec = state.sessions.reduce((a, s) => a + s.durationSec, 0);
   view().innerHTML = `<h1>Progreso</h1>
+    ${insightsCardHtml()}
     <div class="card"><div class="row between"><h3>Peso</h3><button class="btn small" data-action="weight">+ Registrar</button></div>
       <div class="chips">${[[30, '30 días'], [90, '3 meses'], [365, '1 año'], [0, 'Todo']].map(([v, l]) => `<button class="chip ${range === v ? 'on' : ''}" data-action="range" data-v="${v}">${l}</button>`).join('')}</div>
       ${lineChart(pts, g.goal)}
@@ -916,6 +988,9 @@ function renderAjustes() {
       ${tdeeHtml()}
       <button type="button" class="btn ghost block" data-action="goals">🎯 Metas: cardio, pasos, agua y sueño</button>
     </form>
+    <div class="card"><h3>Colores</h3>
+      <div class="seg">${[['nebula', '🌌 Nebulosa'], ['combate', '🔥 Combate']].map(([k, l]) => `<button class="${(s.theme || 'nebula') === k ? 'on' : ''}" data-action="theme" data-k="${k}">${l}</button>`).join('')}</div>
+    </div>
     <div class="card"><h3>Entrenamiento</h3>
       <label class="switch"><input type="checkbox" data-setting="sound" ${s.sound ? 'checked' : ''}> Pitidos de cuenta atrás</label>
       <label class="switch"><input type="checkbox" data-setting="voice" ${s.voice ? 'checked' : ''}> Anunciar ejercicios en voz alta</label>
@@ -1390,6 +1465,7 @@ function onClick(ev) {
       if (confirm('Esto borra todos los datos de ESTE dispositivo (no los de Drive). ¿Seguro?')) { state = defaults(); persist(); sync.lastSyncedAt = 0; saveSync(); render(); toast('Datos borrados'); }
       return;
     case 'back': return backAction();
+    case 'theme': state.settings.theme = el.dataset.k; save(); return render();
     default: if (a) nutAction(a, el);
   }
 }

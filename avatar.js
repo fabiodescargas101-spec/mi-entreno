@@ -163,6 +163,17 @@
   S.downDog2 = { ...S.pikeUp, h: [84, 84], n: [79, 78], p: [55, 54], f1: [39, 91], k1: [47, 72] };
   S.legSwingA = { ...S.stand, e2: [66, 30], w2: [72, 24], k1: [70, 66], f1: [80, 79] };
   S.legSwingB = { ...S.stand, e2: [66, 30], w2: [72, 24], k1: [52, 72], f1: [42, 86] };
+  // Fuerza para correr (con peso al pecho: mancuerna, garrafa o mochila)
+  const chest = (pose, dy = 0) => ({ ...pose, e1: [pose.n[0] + 3, pose.n[1] + 13 + dy], w1: [pose.n[0] + 6, pose.n[1] + 7 + dy], e2: [pose.n[0] + 1, pose.n[1] + 13 + dy], w2: [pose.n[0] + 4, pose.n[1] + 7 + dy] });
+  S.gobletUp = chest(S.stand); S.gobletDown = chest(S.squat);
+  S.gobletPulse = chest(shift(S.squat, 0, -4, { k1: [60, 68], f1: [58, 91], k2: [58, 69], f2: [55, 91] }));
+  S.wLungeUp = chest(S.lungeUp); S.wLungeDown = chest(S.lungeDown); S.wStand = chest(S.stand);
+  S.wLatUp = chest(S.sumoUp); S.wLatDown = chest(S.latLunge);
+  S.kneeDrive = chest(mk({ h: [60, 17], n: [60, 27], p: [60, 54], e1: [62, 40], w1: [63, 52], k1: [74, 50], f1: [72, 68], k2: [60, 73], f2: [59, 91] }));
+  S.sitLegsA = mk({ h: [28, 58], n: [32, 67], p: [50, 86], e1: [26, 79], w1: [21, 90], k1: [64, 74], f1: [79, 79], k2: [62, 75], f2: [77, 80] });
+  S.sitLegsB = { ...S.sitLegsA, k1: [64, 68], f1: [76, 60], k2: [62, 69], f2: [74, 61] };
+  S.chairHopA = mk({ h: [70, 42], n: [64, 46], p: [42, 54], e1: [70, 52], w1: [76, 57], k1: [46, 72], f1: [42, 91] });
+  S.chairHopB = { ...S.chairHopA, p: [42, 49], k1: [48, 66], f1: [42, 82], k2: [46, 67], f2: [40, 83], n: [64, 44], h: [70, 40] };
 
   // Animación de cada ejercicio: secuencia de poses (+ accesorio opcional)
   const ANIM = {
@@ -200,9 +211,12 @@
     'hill-sprint': ['sprintA', 'sprintB', 'hill'], 'power-hike': ['hikeA', 'hikeB', 'hill'], 'stair-climb': ['stepA', 'stepB', 'stairs'],
     'walk-recovery': ['walkA', 'walkB', 'trail'], 'downhill-run': ['downA', 'downB', 'hilldown'], 'a-skip': ['kneeA', 'kneeB'], 'strides': ['runA', 'runB', 'trail'],
     'backpack-hike': ['hikeA', 'hikeB', 'hill'], 'down-dog': ['downDog', 'downDog2'], 'leg-swing': ['legSwingA', 'legSwingB'],
+    'goblet-squat': ['gobletUp', 'gobletDown', 'db'], 'goblet-pulse': ['gobletDown', 'gobletPulse', 'db'], 'weighted-reverse-lunge': ['wStand', 'wLungeDown', 'db'],
+    'weighted-split-squat': ['wLungeUp', 'wLungeDown', 'db'], 'weighted-lateral-lunge': ['wLatUp', 'wLatDown', 'db'], 'weighted-knee-drive': ['wStand', 'kneeDrive', 'db'],
+    'leg-over-dumbbell': ['sitLegsA', 'sitLegsB', 'dbfloor'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
-  const PROPS = ['wall', 'step', 'chair', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail'];
+  const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor'];
   const BACK_PROPS = ['hill', 'hilldown', 'trail']; // decorados que van detrás de la figura
 
   // ---------- Clases de avatar ----------
@@ -220,6 +234,9 @@
     wall: '<rect x="29" y="0" width="8" height="92" rx="1.5" class="prop"/>',
     step: '<rect x="64" y="78.5" width="28" height="13" rx="2" class="prop"/>',
     chair: '<rect x="30" y="57" width="20" height="5" rx="1.5" class="prop"/><rect x="31" y="62" width="3.5" height="29" class="prop"/><rect x="45.5" y="62" width="3.5" height="29" class="prop"/>',
+    chairR: '<rect x="72" y="57" width="22" height="5" rx="1.5" class="prop"/><rect x="90" y="30" width="4" height="61" rx="1.5" class="prop"/><rect x="73" y="62" width="3.5" height="29" class="prop"/>',
+    db: '', // la mancuerna se dibuja en las manos (ver figure)
+    dbfloor: '<rect x="84" y="80" width="4" height="12" rx="1" class="prop"/><rect x="83" y="78" width="6" height="4" rx="1" class="dbw"/><rect x="83" y="89" width="6" height="4" rx="1" class="dbw"/>',
     bench: '<rect x="18" y="62" width="24" height="5" rx="1.5" class="prop"/><rect x="19" y="67" width="3.5" height="24" class="prop"/><rect x="37.5" y="67" width="3.5" height="24" class="prop"/>',
     bar: '<rect x="30" y="2" width="62" height="4" rx="2" class="prop"/><rect x="28" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/><rect x="90" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/>',
     lowbar: '<rect x="66" y="48" width="34" height="4" rx="2" class="prop"/><rect x="96" y="48" width="4" height="44" rx="1.5" class="prop" opacity=".6"/>',
@@ -309,6 +326,7 @@
     if (c.pads) parts.push(['d', ['shoulderCap', 7.2, c.skin]]);
     parts.push(['head']);
     pushSeg(L1.arm); parts.push(['d', L1.hand]);
+    if (props.includes('db')) parts.push(['d', ['w1', 4.6, '#1d1d22']]); // mancuerna / peso al pecho
     // 1.ª pasada: contorno oscuro · 2.ª pasada: color
     const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + 2.4, OUT) : k === 'd' ? dot(a[0], a[1] + 1.2, OUT) : dot('h', 8.4, OUT)).join('');
     const head = () => {
