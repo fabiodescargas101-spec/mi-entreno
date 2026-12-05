@@ -80,6 +80,16 @@ Arriba de Progreso hay comentarios automáticos separados en **Logros**, **Por m
 
 Misiones **Fuerza para Correr** y **Motor de Carrera** (4 rondas, 3 veces por semana, 60 s entre rondas) con 8 ejercicios nuevos con peso (mancuerna, garrafa o mochila): sentadilla goblet, zancada atrás, piernas sobre la mancuerna, saltos laterales apoyado en silla, sentadilla split, zancada lateral, rodilla al pecho y pulsos de sentadilla. Están dentro de **Operación Cumbre** (ahora 20 misiones) y en el filtro 🏃 Fuerza para correr.
 
+## Tabata: Operación Invierno
+
+Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.
+
+- **Operación Invierno**: 3 minutos, una vuelta.
+- **Fragata Ventisca**: 2 vueltas con calentamiento (~11 min).
+- **Fragata Glaciar**: 4 vueltas con 1 min entre ellas (~21 min).
+
+Están en el filtro ⏱️ Tabata HIIT y en el objetivo Quema grasa.
+
 ## Colores
 
 En Ajustes → Colores eliges **🌌 Nebulosa** (fondo espacial turquesa, azul, verde y rosa, por defecto) o **🔥 Combate** (negro, naranja y rojo).

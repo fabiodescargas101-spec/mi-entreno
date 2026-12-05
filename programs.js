@@ -72,7 +72,7 @@
 
   // ---------- Objetivos populares ----------
   const GOALS = [
-    ['quemagrasa', 'Quema grasa', ['r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
+    ['quemagrasa', 'Quema grasa', ['r-op-invierno', 'r-fragata-ventisca', 'r-fragata-glaciar', 'r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
     ['musculo', 'Aumentar músculo', ['r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-superior', 'r-leyenda-spartan', 'r-piramide', 'bf-pecho-3', 'bf-piernas-3']],
     ['montana', 'Resistencia de montaña', ['r-fuerza-correr', 'r-motor-carrera', 'r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
     ['mantener', 'Mantenimiento', ['r-intermedio', 'r-ciudadela', 'r-forja-base', 'r-espalda', 'r-camino-ninja', 'r-estira']],

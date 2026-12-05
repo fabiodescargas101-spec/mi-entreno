@@ -43,6 +43,7 @@
     'goblet-squat': ['quadriceps', 'glutes', 'abdominals'], 'weighted-reverse-lunge': ['glutes', 'quadriceps', 'hamstrings'], 'leg-over-dumbbell': ['abdominals', 'quadriceps'],
     'chair-hops': ['calves', 'shoulders', 'abdominals'], 'weighted-split-squat': ['quadriceps', 'glutes', 'adductors'], 'weighted-lateral-lunge': ['adductors', 'glutes', 'quadriceps'],
     'weighted-knee-drive': ['quadriceps', 'abdominals', 'glutes'], 'goblet-pulse': ['quadriceps', 'glutes'],
+    'front-kick': ['quadriceps', 'abdominals', 'glutes'], 'lateral-shuffle': ['abductors', 'quadriceps', 'calves'], 'crunch-clap': ['abdominals'],
   };
   const FROM_GROUP = { Pecho: ['chest'], Espalda: ['middle back', 'lats'], Hombros: ['shoulders'], Brazos: ['triceps', 'biceps'], Abdomen: ['abdominals'], Piernas: ['quadriceps', 'hamstrings'], 'Glúteos': ['glutes'], Cardio: ['quadriceps', 'calves'] };
   const FROM_ES = Object.fromEntries(Object.entries(LABEL).map(([k, v]) => [v, k]));

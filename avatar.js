@@ -173,6 +173,11 @@
   S.sitLegsA = mk({ h: [28, 58], n: [32, 67], p: [50, 86], e1: [26, 79], w1: [21, 90], k1: [64, 74], f1: [79, 79], k2: [62, 75], f2: [77, 80] });
   S.sitLegsB = { ...S.sitLegsA, k1: [64, 68], f1: [76, 60], k2: [62, 69], f2: [74, 61] };
   S.chairHopA = mk({ h: [70, 42], n: [64, 46], p: [42, 54], e1: [70, 52], w1: [76, 57], k1: [46, 72], f1: [42, 91] });
+  S.frontKickA = mk({ h: [58, 17], n: [58, 27], p: [58, 54], e1: [64, 34], w1: [66, 26], e2: [62, 35], w2: [64, 27], k1: [71, 57], f1: [86, 56], k2: [58, 73], f2: [57, 91] });
+  S.frontKickB = { ...S.frontKickA, k1: [60, 73], f1: [60, 91], k2: [71, 57], f2: [86, 56] };
+  S.guard = mk({ h: [60, 18], n: [60, 28], p: [60, 55], e1: [64, 35], w1: [66, 27], e2: [62, 36], w2: [64, 28], k1: [62, 73], f1: [63, 91], k2: [57, 73], f2: [55, 91] });
+  S.crunchClapA = mk({ h: [16, 84], n: [25, 87], p: [50, 89], e1: [22, 76], w1: [16, 70], k1: [64, 76], f1: [76, 86], k2: [62, 77], f2: [74, 87] });
+  S.crunchClapB = mk({ h: [32, 64], n: [37, 73], p: [50, 89], e1: [50, 76], w1: [60, 74], k1: [60, 66], f1: [72, 72], k2: [62, 77], f2: [74, 87] });
   S.chairHopB = { ...S.chairHopA, p: [42, 49], k1: [48, 66], f1: [42, 82], k2: [46, 67], f2: [40, 83], n: [64, 44], h: [70, 40] };
 
   // Animación de cada ejercicio: secuencia de poses (+ accesorio opcional)
@@ -213,7 +218,8 @@
     'backpack-hike': ['hikeA', 'hikeB', 'hill'], 'down-dog': ['downDog', 'downDog2'], 'leg-swing': ['legSwingA', 'legSwingB'],
     'goblet-squat': ['gobletUp', 'gobletDown', 'db'], 'goblet-pulse': ['gobletDown', 'gobletPulse', 'db'], 'weighted-reverse-lunge': ['wStand', 'wLungeDown', 'db'],
     'weighted-split-squat': ['wLungeUp', 'wLungeDown', 'db'], 'weighted-lateral-lunge': ['wLatUp', 'wLatDown', 'db'], 'weighted-knee-drive': ['wStand', 'kneeDrive', 'db'],
-    'leg-over-dumbbell': ['sitLegsA', 'sitLegsB', 'dbfloor'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
+    'leg-over-dumbbell': ['sitLegsA', 'sitLegsB', 'dbfloor'], 'front-kick': ['guard', 'frontKickA', 'guard', 'frontKickB'],
+    'lateral-shuffle': ['skateA', 'sumoUp', 'skateB', 'sumoUp'], 'crunch-clap': ['crunchClapA', 'crunchClapB'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
   const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor'];

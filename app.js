@@ -502,7 +502,7 @@ function soloParaTi() {
   ['r-pilar-hierro', 'r-torre-asalto', 'r-reconocimiento', 'r-forja-base', 'r-contraataque', 'r-hiit'].forEach(add);
   return out;
 }
-const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
+const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
 function quickList(q) {
   const all = allRoutines(), mins = (r) => routineEstimate(r).total / 60;
   if (q === 'recent') return ['Recientes', [...new Set([...state.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.routineId))].map(findRoutine).filter(Boolean)];
@@ -515,7 +515,7 @@ function quickList(q) {
   if (q.startsWith('goal:')) { const g = PG.GOALS.find((x) => x[0] === q.slice(5)); return [g[1], g[2].map(findRoutine).filter(Boolean)]; }
   if (q === 'foryou') return ['Solo para ti', soloParaTi(), 'Según tu objetivo, tu recuperación y los músculos que menos has trabajado esta semana.'];
   if (q === 'all') return ['Todas las misiones', all];
-  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr' };
+  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT' };
   return [names[q] || q, all.filter((r) => (r.tags || []).includes(q))];
 }
 function showQuick(q) {
