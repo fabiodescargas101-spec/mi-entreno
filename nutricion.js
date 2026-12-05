@@ -79,9 +79,9 @@ const foodRow = (x) => `<button class="card ex-row food-row" data-action="nut-pi
 function addFoodModal(meal) {
   if (meal) nutMeal = meal;
   const recent = recentFoodIds().length;
-  openModal(`<h2>Añadir a ${esc(MEALS.find((m) => m[0] === nutMeal)[1])}</h2>
+  openModal(`<div class="food-head"><div class="row between"><h2 class="mb0">Añadir a ${esc(MEALS.find((m) => m[0] === nutMeal)[1])}</h2><button class="icon" data-action="close" aria-label="Cerrar">✕</button></div>
     <input id="food-q" type="search" placeholder="Busca: tacos, tortilla, frijoles, mango…" value="${esc(nutQuery)}" autocomplete="off">
-    <div class="chips">${[...(recent ? [['★', '★ Recientes']] : []), ['', 'Todos'], ...FD.CATS.map((c) => [c, c])].map(([k, l]) => `<button class="chip ${nutCat === k ? 'on' : ''}" data-action="nut-cat" data-k="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+    <div class="chips">${[...(recent ? [['★', '★ Recientes']] : []), ['', 'Todos'], ...FD.CATS.map((c) => [c, c])].map(([k, l]) => `<button class="chip ${nutCat === k ? 'on' : ''}" data-action="nut-cat" data-k="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>
     <div id="food-list"></div>
     <div class="row"><button class="btn ghost small" data-action="nut-off">🌐 Buscar productos en Open Food Facts</button><button class="btn ghost small" data-action="nut-custom">✍️ Crear</button></div>
     <div id="off-list"></div>
@@ -91,6 +91,7 @@ function addFoodModal(meal) {
 }
 function renderFoodList() {
   const box = $('#food-list'); if (!box) return;
+  const sh = $('#modal-body'); if (sh && sh.scrollTop > 0) sh.scrollTop = 0; // los resultados nuevos empiezan arriba
   const list = foodResults();
   if (list.length) { box.innerHTML = list.map(foodRow).join(''); return; }
   const norm = (v) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -200,8 +201,9 @@ async function offByCode(code) {
 const loadScript = (src) => (document.querySelector(`script[src="${src}"]`) ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el lector')); document.head.appendChild(s); }));
 function pickImage(capture) {
   return new Promise((res) => {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', 'environment');
-    i.onchange = () => res(i.files[0] || null); i.click();
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true; if (capture) i.setAttribute('capture', 'environment');
+    i.onchange = () => { res(i.files[0] || null); i.remove(); };
+    document.body.appendChild(i); i.click();
   });
 }
 async function scanBarcode() {
@@ -232,17 +234,29 @@ function aiModel() { return sync.geminiModel || 'gemini-flash-latest'; }
 async function photoFood() {
   if (!aiKey()) return nutSettings(true);
   const file = await pickImage(false); if (!file) return;
-  const dataUrl = await shrinkImage(file, 1024);
+  let dataUrl;
+  try { dataUrl = await shrinkImage(file, 1024); } catch (e) { return toast('No se pudo abrir la foto. Prueba con otra o desde la galería.'); }
   nutAI = { img: dataUrl, items: null, busy: true };
   aiModal();
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModel())}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() },
-      body: JSON.stringify({ contents: [{ parts: [{ text: AI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error?.message || 'error ' + r.status);
+    const body = JSON.stringify({ contents: [{ parts: [{ text: AI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
+    const models = [...new Set([aiModel(), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+    let d = null, lastErr = null;
+    for (const m of models) {
+      let r;
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body }); }
+      catch (e) { throw new Error('Sin conexión a internet o la red bloqueó a Google.'); }
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { d = j; nutAI.model = m; break; }
+      const msg = (j.error && j.error.message) || 'error ' + r.status;
+      if (r.status === 400 && /api key/i.test(msg)) throw new Error('La clave de Gemini no es válida. Cópiala de nuevo en ⚙.');
+      if (r.status === 403) throw new Error('La clave no tiene permiso para Gemini. Créala en aistudio.google.com/apikey.');
+      if (r.status === 429) throw new Error('Se acabó el límite gratuito de hoy o del minuto. Prueba en un rato.');
+      lastErr = new Error(msg); // modelo no disponible: prueba el siguiente
+    }
+    if (!d) throw lastErr || new Error('Ningún modelo respondió');
     const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+    if (!txt) throw new Error('Gemini no devolvió respuesta (puede que la foto no se vea clara).');
     const j = JSON.parse(txt.replace(/^```json|```$/g, '').trim());
     nutAI.items = (j.alimentos || []).map((a) => ({ id: 'ai-' + uid(), name: String(a.nombre || 'Alimento'), portion: String(a.porcion || '1 porción'), g: toNum(a.gramos) || 0,
       kcal: Math.round(toNum(a.kcal) || 0), p: r1n(toNum(a.proteina) || 0), c: r1n(toNum(a.carbohidratos) || 0), f: r1n(toNum(a.grasa) || 0), src: 'ai', cat: 'Mis alimentos', on: true }));
@@ -262,7 +276,7 @@ function aiModal() {
   const a = nutAI;
   const tot = (a.items || []).filter((x) => x.on).reduce((s, x) => s + x.kcal, 0);
   openModal(`<h2>📷 Foto del plato</h2><img class="ai-img" src="${a.img}" alt="Tu foto">
-    ${a.busy ? '<p class="center">Analizando la foto… <span class="spin"></span></p>' : a.error ? `<p class="warn-text">No se pudo analizar: ${esc(a.error)}</p><button class="btn ghost block" data-action="nut-settings">Revisar clave de Gemini</button>` : `
+    ${a.busy ? '<p class="center">Analizando la foto… <span class="spin"></span></p>' : a.error ? `<p class="warn-text">No se pudo analizar: ${esc(a.error)}</p><div class="row"><button class="btn" data-action="nut-photo">Probar de nuevo</button><button class="btn ghost" data-action="nut-settings">Clave de Gemini</button></div>` : `
       ${a.items.length ? `<p class="muted small">Revisa y corrige: es una estimación por foto. Desmarca lo que no comiste.</p>
       <ul class="ai-list">${a.items.map((x, i) => `<li><label class="switch"><input type="checkbox" data-ai-on="${i}" ${x.on ? 'checked' : ''}> <span><b>${esc(x.name)}</b><small class="muted">${esc(x.portion)}${x.g ? ` · ~${num(x.g, 0)} g` : ''}</small></span></label>
         <input class="ai-k" data-ai-k="${i}" type="text" inputmode="numeric" value="${x.kcal}" aria-label="kcal"><small>kcal</small></li>`).join('')}</ul>
