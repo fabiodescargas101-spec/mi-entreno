@@ -163,6 +163,22 @@
   S.downDog2 = { ...S.pikeUp, h: [84, 84], n: [79, 78], p: [55, 54], f1: [39, 91], k1: [47, 72] };
   S.legSwingA = { ...S.stand, e2: [66, 30], w2: [72, 24], k1: [70, 66], f1: [80, 79] };
   S.legSwingB = { ...S.stand, e2: [66, 30], w2: [72, 24], k1: [52, 72], f1: [42, 86] };
+  // Fuerza para correr (con peso al pecho: mancuerna, garrafa o mochila)
+  const chest = (pose, dy = 0) => ({ ...pose, e1: [pose.n[0] + 3, pose.n[1] + 13 + dy], w1: [pose.n[0] + 6, pose.n[1] + 7 + dy], e2: [pose.n[0] + 1, pose.n[1] + 13 + dy], w2: [pose.n[0] + 4, pose.n[1] + 7 + dy] });
+  S.gobletUp = chest(S.stand); S.gobletDown = chest(S.squat);
+  S.gobletPulse = chest(shift(S.squat, 0, -4, { k1: [60, 68], f1: [58, 91], k2: [58, 69], f2: [55, 91] }));
+  S.wLungeUp = chest(S.lungeUp); S.wLungeDown = chest(S.lungeDown); S.wStand = chest(S.stand);
+  S.wLatUp = chest(S.sumoUp); S.wLatDown = chest(S.latLunge);
+  S.kneeDrive = chest(mk({ h: [60, 17], n: [60, 27], p: [60, 54], e1: [62, 40], w1: [63, 52], k1: [74, 50], f1: [72, 68], k2: [60, 73], f2: [59, 91] }));
+  S.sitLegsA = mk({ h: [28, 58], n: [32, 67], p: [50, 86], e1: [26, 79], w1: [21, 90], k1: [64, 74], f1: [79, 79], k2: [62, 75], f2: [77, 80] });
+  S.sitLegsB = { ...S.sitLegsA, k1: [64, 68], f1: [76, 60], k2: [62, 69], f2: [74, 61] };
+  S.chairHopA = mk({ h: [70, 42], n: [64, 46], p: [42, 54], e1: [70, 52], w1: [76, 57], k1: [46, 72], f1: [42, 91] });
+  S.frontKickA = mk({ h: [58, 17], n: [58, 27], p: [58, 54], e1: [64, 34], w1: [66, 26], e2: [62, 35], w2: [64, 27], k1: [71, 57], f1: [86, 56], k2: [58, 73], f2: [57, 91] });
+  S.frontKickB = { ...S.frontKickA, k1: [60, 73], f1: [60, 91], k2: [71, 57], f2: [86, 56] };
+  S.guard = mk({ h: [60, 18], n: [60, 28], p: [60, 55], e1: [64, 35], w1: [66, 27], e2: [62, 36], w2: [64, 28], k1: [62, 73], f1: [63, 91], k2: [57, 73], f2: [55, 91] });
+  S.crunchClapA = mk({ h: [16, 84], n: [25, 87], p: [50, 89], e1: [22, 76], w1: [16, 70], k1: [64, 76], f1: [76, 86], k2: [62, 77], f2: [74, 87] });
+  S.crunchClapB = mk({ h: [32, 64], n: [37, 73], p: [50, 89], e1: [50, 76], w1: [60, 74], k1: [60, 66], f1: [72, 72], k2: [62, 77], f2: [74, 87] });
+  S.chairHopB = { ...S.chairHopA, p: [42, 49], k1: [48, 66], f1: [42, 82], k2: [46, 67], f2: [40, 83], n: [64, 44], h: [70, 40] };
 
   // Animación de cada ejercicio: secuencia de poses (+ accesorio opcional)
   const ANIM = {
@@ -200,9 +216,13 @@
     'hill-sprint': ['sprintA', 'sprintB', 'hill'], 'power-hike': ['hikeA', 'hikeB', 'hill'], 'stair-climb': ['stepA', 'stepB', 'stairs'],
     'walk-recovery': ['walkA', 'walkB', 'trail'], 'downhill-run': ['downA', 'downB', 'hilldown'], 'a-skip': ['kneeA', 'kneeB'], 'strides': ['runA', 'runB', 'trail'],
     'backpack-hike': ['hikeA', 'hikeB', 'hill'], 'down-dog': ['downDog', 'downDog2'], 'leg-swing': ['legSwingA', 'legSwingB'],
+    'goblet-squat': ['gobletUp', 'gobletDown', 'db'], 'goblet-pulse': ['gobletDown', 'gobletPulse', 'db'], 'weighted-reverse-lunge': ['wStand', 'wLungeDown', 'db'],
+    'weighted-split-squat': ['wLungeUp', 'wLungeDown', 'db'], 'weighted-lateral-lunge': ['wLatUp', 'wLatDown', 'db'], 'weighted-knee-drive': ['wStand', 'kneeDrive', 'db'],
+    'leg-over-dumbbell': ['sitLegsA', 'sitLegsB', 'dbfloor'], 'front-kick': ['guard', 'frontKickA', 'guard', 'frontKickB'],
+    'lateral-shuffle': ['skateA', 'sumoUp', 'skateB', 'sumoUp'], 'crunch-clap': ['crunchClapA', 'crunchClapB'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
-  const PROPS = ['wall', 'step', 'chair', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail'];
+  const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor'];
   const BACK_PROPS = ['hill', 'hilldown', 'trail']; // decorados que van detrás de la figura
 
   // ---------- Clases de avatar ----------
@@ -210,9 +230,11 @@
   const CLASSES = {
     atleta: { name: 'Atleta', desc: 'Humano, sin armadura. Se ve claro cada movimiento.', skin: '#d6a07a', top: '#2a2f38', bottom: '#20242b', shoe: '#ff6b1a', hair: '#2a1d16', accent: '#ff6b1a', human: true },
     atleta2: { name: 'Atleta (ella)', desc: 'Humana, ropa deportiva y coleta.', skin: '#e3b08c', top: '#3a2a3f', bottom: '#22232b', shoe: '#ff3b30', hair: '#3b2416', accent: '#ff3b30', human: true, ponytail: true },
-    spartan: { name: 'Spartan', desc: 'Supersoldado blindado. Visor dorado, cero excusas.', skin: '#b9bd9c', top: '#8e9277', bottom: '#5f6350', shoe: '#3d4033', accent: '#ffb21a' },
-    gear: { name: 'Gear', desc: 'Soldado de la COG. Hombreras enormes y pañuelo rojo.', skin: '#b4aca6', top: '#8a837d', bottom: '#5c5550', shoe: '#3a3532', accent: '#ff3b30', pads: true },
-    slayer: { name: 'Slayer', desc: 'Armadura de combate infernal. Rasga y desgarra.', skin: '#a8957d', top: '#7d6c58', bottom: '#5a4b3c', shoe: '#3a3128', accent: '#ff5a1f' },
+    sombra: { name: 'Sombra', desc: 'Silueta negra con detalles blancos. Limpia y clara.', sil: true, accent: '#e9f2ff' },
+    spartan: { name: 'Spartan', desc: 'Silueta negra con armadura verde olivo y visor dorado.', armor: true, plate: '#5f7046', edge: '#a9bb82', stripe: '#d9a33a', visor: '#f2a51c', accent: '#ffb21a' },
+    veterano: { name: 'Veterano', desc: 'Armadura gris de campaña, gastada y con franjas ámbar.', armor: true, plate: '#5c6052', edge: '#a6aa94', stripe: '#e0a83a', visor: '#c98a1c', accent: '#e0a83a' },
+    gear: { name: 'Gear', desc: 'Armadura pesada gris con hombreras enormes y detalles rojos.', armor: true, plate: '#6d6863', edge: '#b4aca6', stripe: '#ff3b30', visor: '#ff3b30', accent: '#ff3b30', bigPads: true },
+    slayer: { name: 'Slayer', desc: 'Armadura de combate verde y café, visor rojo infernal.', armor: true, plate: '#556042', edge: '#a8957d', stripe: '#ff5a1f', visor: '#ff5a1f', accent: '#ff5a1f', horns: true },
     ninja: { name: 'Ninja', desc: 'Del linaje del Dragón. Rápido, silencioso, letal.', skin: '#8f8f99', top: '#2b2b31', bottom: '#26262b', shoe: '#1b1b1f', accent: '#e11d2e', scarf: true },
   };
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = (s) => Math.round(((n >> s) & 255) * f); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
@@ -220,6 +242,9 @@
     wall: '<rect x="29" y="0" width="8" height="92" rx="1.5" class="prop"/>',
     step: '<rect x="64" y="78.5" width="28" height="13" rx="2" class="prop"/>',
     chair: '<rect x="30" y="57" width="20" height="5" rx="1.5" class="prop"/><rect x="31" y="62" width="3.5" height="29" class="prop"/><rect x="45.5" y="62" width="3.5" height="29" class="prop"/>',
+    chairR: '<rect x="72" y="57" width="22" height="5" rx="1.5" class="prop"/><rect x="90" y="30" width="4" height="61" rx="1.5" class="prop"/><rect x="73" y="62" width="3.5" height="29" class="prop"/>',
+    db: '', // la mancuerna se dibuja en las manos (ver figure)
+    dbfloor: '<rect x="84" y="80" width="4" height="12" rx="1" class="prop"/><rect x="83" y="78" width="6" height="4" rx="1" class="dbw"/><rect x="83" y="89" width="6" height="4" rx="1" class="dbw"/>',
     bench: '<rect x="18" y="62" width="24" height="5" rx="1.5" class="prop"/><rect x="19" y="67" width="3.5" height="24" class="prop"/><rect x="37.5" y="67" width="3.5" height="24" class="prop"/>',
     bar: '<rect x="30" y="2" width="62" height="4" rx="2" class="prop"/><rect x="28" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/><rect x="90" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/>',
     lowbar: '<rect x="66" y="48" width="34" height="4" rx="2" class="prop"/><rect x="96" y="48" width="4" height="44" rx="1.5" class="prop" opacity=".6"/>',
@@ -258,13 +283,24 @@
     D['b' + j] = (f) => V.lerp(f[top], f[j], 0.55);
   });
   ['w1', 'w2', 'f1', 'f2'].forEach((j) => { const mid = j[0] === 'w' ? 'e' + j[1] : 'k' + j[1]; D['c' + j] = (f) => V.lerp(f[mid], f[j], 0.45); });
-  const pt = (f, key) => (D[key] ? D[key](f) : f[key]);
+  const pt = (f, key) => {
+    if (D[key]) return D[key](f);
+    if (key[1] === ':') { const [, a, b, t] = key.split(':'); return V.lerp(pt(f, a), pt(f, b), +t); } // 'L:a:b:t' = punto entre a y b
+    return f[key];
+  };
+  const up = (f) => V.norm(V.sub(f.h, f.n));
+  D.visA = (f) => V.add(V.add(f.h, V.mul(faceDir(f), 3.4)), V.mul(up(f), 2.2));
+  D.visB = (f) => V.add(V.add(f.h, V.mul(faceDir(f), 3.9)), V.mul(up(f), -1.2));
+  D.crest = (f) => V.add(f.h, V.mul(up(f), 6.5));
+  D.hornA = (f) => V.add(V.add(f.h, V.mul(up(f), 5)), V.mul(faceDir(f), -2));
+  D.hornB = (f) => V.add(V.add(f.h, V.mul(up(f), 10)), V.mul(faceDir(f), -6));
   const r1 = (v) => Math.round(v * 10) / 10;
 
   let uidN = 0;
   function figure(exId, opts = {}) {
     const avatar = opts.avatar && CLASSES[opts.avatar] ? opts.avatar : 'atleta';
-    const c = CLASSES[avatar];
+    const c = { ...CLASSES[avatar] };
+    if (c.sil || c.armor) { c.skin = c.top = c.bottom = c.shoe = '#0b0c10'; c.human = false; } // silueta negra
     let seq = (ANIM[exId] || ['stand', 'standFwd']).slice();
     const props = seq.filter((s) => PROPS.includes(s)); seq = seq.filter((s) => !PROPS.includes(s));
     const frames = seq.map((k) => S[k] || S.stand);
@@ -288,7 +324,7 @@
     // Colores: lado lejano más oscuro para dar profundidad
     const skinN = c.skin, skinF = shade(c.skin, 0.68), topC = c.top, topF = shade(c.top, 0.75), botN = c.bottom, botF = shade(c.bottom, 0.7);
     const armTop = c.human ? skinN : c.top, armTopF = c.human ? skinF : topF;
-    const OUT = '#0b0b0d';
+    const OUT = c.sil || c.armor ? '#e9eef5' : '#0b0b0d'; // silueta negra con contorno blanco
     const limb = (side) => { // side 2 = lejano, 1 = cercano
       const far = side === '2';
       const sk = far ? skinF : skinN, bo = far ? botF : botN, at = far ? armTopF : armTop, sh = far ? shade(c.shoe, 0.7) : c.shoe;
@@ -302,20 +338,63 @@
     const torso = [['n', 'p', 13.5, topC], ['shoulderCap', 'chest', 16.5, topC], ['waist', 'hipTop', 12.5, topC], ['hipTop', 'p', 13, botN]];
     const parts = []; // [tipo, args]
     const pushSeg = (arr) => arr.forEach((s) => parts.push(['l', s]));
-    pushSeg(L2.leg); pushSeg(L2.arm); parts.push(['d', L2.hand]);
-    pushSeg(L1.leg);
+    // Detalles blancos de la silueta y placas de armadura encima
+    const W = (a, b, w = 0.7, op = 0.75) => parts.push(['w', [a, b, w, op]]);
+    const P = (a, b, w, col, edge) => parts.push(['P', [a, b, w, col, edge]]);
+    const Pd = (a, r, col) => parts.push(['D', [a, r, col]]);
+    const silDetail = (side, legOnly) => {
+      if (!(c.sil || c.armor)) return;
+      if (legOnly) { W(`L:p:k${side}:.2`, `L:p:k${side}:.85`, 0.6, 0.45); parts.push(['r', [`k${side}`, 2.6]]); W(`L:k${side}:f${side}:.15`, `L:k${side}:f${side}:.8`, 0.6, 0.45); }
+      else { W(`L:n:e${side}:.25`, `L:n:e${side}:.85`, 0.6, 0.45); parts.push(['r', [`e${side}`, 2.2]]); }
+    };
+    const armorLeg = (side) => {
+      if (!c.armor) return;
+      const far = side === '2', pl = far ? shade(c.plate, 0.72) : c.plate, ed = far ? shade(c.edge, 0.72) : c.edge;
+      P(`L:p:k${side}:.22`, `L:p:k${side}:.78`, 10.6, pl, ed); Pd(`k${side}`, 4.2, pl);
+      P(`L:k${side}:f${side}:.18`, `L:k${side}:f${side}:.82`, 8.6, pl, ed);
+      P(`L:k${side}:f${side}:.86`, `f${side}`, 7.4, pl); P(`f${side}`, `toe${side}`, 6.4, pl);
+      if (!far) W(`L:p:k${side}:.3`, `L:p:k${side}:.62`, 0.9, 1, c.stripe);
+    };
+    const armorArm = (side) => {
+      if (!c.armor) return;
+      const far = side === '2', pl = far ? shade(c.plate, 0.72) : c.plate, ed = far ? shade(c.edge, 0.72) : c.edge;
+      P(`L:n:e${side}:.4`, `L:n:e${side}:.82`, 7.2, pl, ed);
+      P(`L:e${side}:w${side}:.3`, `L:e${side}:w${side}:.92`, 7, pl, ed);
+      P(`L:n:e${side}:.05`, `L:n:e${side}:.3`, c.bigPads ? 10 : 8.4, pl, ed);
+    };
+    pushSeg(L2.leg); silDetail('2', true); armorLeg('2');
+    pushSeg(L2.arm); silDetail('2'); armorArm('2'); parts.push(['d', L2.hand]);
+    pushSeg(L1.leg); silDetail('1', true); armorLeg('1');
     parts.push(['l', ['n', 'neckTop', 5.6, c.human ? skinN : shade(c.skin, 0.85)]]);
     pushSeg(torso);
+    if (c.sil || c.armor) { W('L:n:p:.1', 'L:n:p:.88', 0.7, 0.6); W('L:n:p:.78', 'L:n:p:.8', 12.5, 0.5); }
+    if (c.armor) {
+      P('shoulderCap', 'L:n:p:.44', 18, c.plate, c.edge); P('L:n:p:.5', 'L:n:p:.7', 11.5, shade(c.plate, 0.82), c.edge);
+      P('L:n:p:.8', 'L:n:p:.86', 14, shade(c.plate, 0.55)); W('L:n:p:.2', 'L:n:p:.32', 1, 1, c.stripe);
+    }
     if (c.pads) parts.push(['d', ['shoulderCap', 7.2, c.skin]]);
     parts.push(['head']);
-    pushSeg(L1.arm); parts.push(['d', L1.hand]);
+    pushSeg(L1.arm); silDetail('1'); armorArm('1'); parts.push(['d', L1.hand]);
+    if (props.includes('db')) parts.push(['d', ['w1', 4.6, '#1d1d22']]); // mancuerna / peso al pecho
     // 1.ª pasada: contorno oscuro · 2.ª pasada: color
-    const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + 2.4, OUT) : k === 'd' ? dot(a[0], a[1] + 1.2, OUT) : dot('h', 8.4, OUT)).join('');
+    const thin = c.sil || c.armor ? 1.5 : 2.4; // contorno blanco fino en las siluetas
+    const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + thin, OUT) : k === 'd' ? dot(a[0], a[1] + thin / 2, OUT) : k === 'head' ? dot('h', (c.armor ? 7.9 : 7.3) + thin / 2, OUT) : '').join('');
     const head = () => {
+      if (c.armor) return dot('h', 8.6, '#0b0b0d') + dot('h', 7.9, c.plate) + (c.horns ? line('hornA', 'hornB', 2.6, c.edge) : line('h', 'crest', 2.2, shade(c.plate, 0.8))) +
+        line('visA', 'visB', 6.2, '#0b0b0d') + line('visA', 'visB', 4.8, c.visor, ' class="visor"');
+      if (c.sil) return dot('h', 7.3, '#0b0c10');
       if (c.human) return dot('hair', 7.2, c.hair) + dot('face', 6.6, skinN) + (c.ponytail ? line('hair', 'tail', 3.6, c.hair) : '');
       return dot('h', 7.3, c.skin) + dot('visor', 3, c.accent, ' class="visor"') + (c.scarf ? line('neckTop', 'scarf', 2.4, c.accent) : '');
     };
-    const fill = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2], a[3]) : k === 'd' ? dot(a[0], a[1], a[2]) : head()).join('');
+    const fill = parts.map(([k, a]) => {
+      if (k === 'l') return line(a[0], a[1], a[2], a[3]);
+      if (k === 'd') return dot(a[0], a[1], a[2]);
+      if (k === 'w') return line(a[0], a[1], a[2], a[4] || '#e9eef5', ` opacity="${a[3]}"`);
+      if (k === 'r') return dot(a[0], a[1], 'none', ' stroke="#e9eef5" stroke-width=".6" opacity=".6"');
+      if (k === 'P') return line(a[0], a[1], a[2] + 1.4, '#0b0b0d') + line(a[0], a[1], a[2], a[3]) + (a[4] ? line(a[0], a[1], 0.9, a[4], ' opacity=".7" stroke-dasharray="0 2.2 1000"') : '');
+      if (k === 'D') return dot(a[0], a[1] + 0.7, '#0b0b0d') + dot(a[0], a[1], a[2]);
+      return head();
+    }).join('');
     // franja de color en la camiseta / armadura
     // Silueta fantasma de la posición final para ver el recorrido del movimiento
     let ghost = '';

@@ -319,6 +319,43 @@ window.EXERCISES = [
   { id: 'backpack-hike', name: 'Marcha con mochila', groups: ['Piernas', 'Cardio'], level: 2, met: 7.0, type: 'time', n: 600, outdoor: true, equip: 'Mochila con 4–8 kg',
     steps: ['Carga una mochila con agua o libros (4–8 kg) bien ajustada.', 'Camina a buen ritmo por cuestas o escaleras.', 'Usa la misma mochila y calzado que llevarás al cerro.'],
     tip: 'Así se entrena el día real de la subida: espalda, piernas y pies se acostumbran a la carga.' },
+
+  // ---------- FUERZA PARA CORRER (peso: mancuerna, garrafa de agua o mochila) ----------
+  { id: 'goblet-squat', name: 'Sentadilla goblet con peso', groups: ['Piernas', 'Glúteos'], level: 2, met: 5.5, type: 'reps', n: 20, secPerRep: 3, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['Sujeta el peso pegado al pecho con las dos manos.', 'Pies a la anchura de los hombros, baja como si te sentaras.', 'Baja hasta que los muslos queden paralelos al suelo, pecho alto.', 'Sube empujando fuerte con los talones.'],
+    tip: 'POTENCIA: piernas fuertes para cada zancada y para las cuestas. Sube rápido y baja controlado.' },
+  { id: 'weighted-reverse-lunge', name: 'Zancada atrás con peso', groups: ['Piernas', 'Glúteos'], level: 2, met: 5.0, type: 'reps', n: 20, secPerRep: 3, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['De pie con el peso al pecho.', 'Da un paso largo hacia atrás y baja la rodilla casi hasta el suelo.', 'Vuelve empujando con la pierna de delante.', 'Alterna las piernas: 20 en total.'],
+    tip: 'ACONDICIONAMIENTO: fuerza a una pierna, como al correr. Tronco recto.' },
+  { id: 'leg-over-dumbbell', name: 'Piernas sobre la mancuerna', groups: ['Abdomen'], level: 2, met: 4.5, type: 'reps', n: 25, secPerRep: 2, equip: 'Mancuerna o botella',
+    steps: ['Siéntate en el suelo con las manos detrás apoyadas y una mancuerna de pie junto a tus pies.', 'Levanta las piernas juntas y pásalas por encima de la mancuerna hacia el otro lado.', 'Vuelve al lado inicial sin tocar el suelo. Cada pasada cuenta 1.'],
+    tip: 'CORE: un abdomen fuerte mantiene la postura al correr cansado. Piernas lo más estiradas que puedas.' },
+  { id: 'chair-hops', name: 'Saltos laterales apoyado en silla', groups: ['Cardio', 'Piernas', 'Abdomen'], level: 2, met: 8.0, type: 'reps', n: 20, secPerRep: 1.5, equip: 'Silla firme',
+    steps: ['Apoya las manos en el asiento de una silla firme, con el cuerpo inclinado.', 'Con los pies juntos, salta de un lado al otro.', 'Mantén los hombros sobre las manos y aterriza suave.'],
+    tip: 'Agilidad y pies rápidos. Comprueba que la silla no se mueva.' },
+  { id: 'weighted-split-squat', name: 'Sentadilla split con peso', groups: ['Piernas', 'Glúteos'], level: 2, met: 5.0, type: 'reps', n: 10, perSide: true, secPerRep: 3, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['Ponte en posición de zancada, un pie delante y otro detrás, con el peso al pecho.', 'Baja recto hasta que la rodilla de atrás casi toque el suelo.', 'Sube sin mover los pies. Haz todas y cambia de pierna.'],
+    tip: 'ESTABILIDAD: rodilla y cadera firmes para pisar bien en terreno irregular.' },
+  { id: 'weighted-lateral-lunge', name: 'Zancada lateral con peso', groups: ['Piernas', 'Glúteos'], level: 2, met: 5.0, type: 'reps', n: 16, secPerRep: 3, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['De pie con el peso al pecho y los pies juntos.', 'Da un paso amplio al lado y baja doblando esa rodilla, la otra pierna estirada.', 'Empuja para volver y alterna los lados.'],
+    tip: 'RESISTENCIA: aductores y glúteo medio, los que evitan dolores de rodilla en las bajadas.' },
+  { id: 'weighted-knee-drive', name: 'Rodilla al pecho con peso', groups: ['Piernas', 'Abdomen'], level: 2, met: 5.0, type: 'reps', n: 12, perSide: true, secPerRep: 2.5, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['De pie con el peso al pecho.', 'Sube una rodilla con fuerza hasta la cadera, quedándote sobre la otra pierna.', 'Bájala controlada. Haz todas y cambia de pierna.'],
+    tip: 'POTENCIA DE CARRERA: el gesto de la zancada. Ponte de puntillas en la pierna de apoyo para más dificultad.' },
+  { id: 'goblet-pulse', name: 'Pulsos de sentadilla con peso', groups: ['Piernas', 'Glúteos'], level: 2, met: 5.5, type: 'time', n: 40, equip: 'Mancuerna, garrafa o mochila',
+    steps: ['Baja a sentadilla con el peso al pecho.', 'Sube y baja solo unos centímetros, sin levantarte del todo.', 'Mantén el pecho alto y aguanta el ardor.'],
+    tip: 'RESISTENCIA: piernas que no se cansan en las subidas largas.' },
+
+  // ---------- TABATA ----------
+  { id: 'front-kick', name: 'Patadas frontales alternas', groups: ['Cardio', 'Piernas', 'Abdomen'], level: 2, met: 8.0, type: 'time', n: 20,
+    steps: ['En guardia: puños a la altura de la cara, rodillas un poco flexionadas.', 'Sube la rodilla y estira la pierna hacia delante empujando con el talón.', 'Recoge y alterna la pierna con ritmo rápido.'],
+    tip: 'Patada a la altura de la cadera o más baja; lo importante es el ritmo, no la altura.' },
+  { id: 'lateral-shuffle', name: 'Desplazamiento lateral (shuffle)', groups: ['Cardio', 'Piernas'], level: 2, met: 8.0, type: 'time', n: 20,
+    steps: ['Ponte en media sentadilla con el peso en la parte delantera de los pies.', 'Desplázate de lado con pasos rápidos sin cruzar los pies.', 'Cambia de dirección cada 3 o 4 pasos, siempre bajo.'],
+    tip: 'Agilidad pura: cadera baja y pies rápidos, como esquivando.' },
+  { id: 'crunch-clap', name: 'Abdominal con palmada', groups: ['Abdomen'], level: 2, met: 6.0, type: 'time', n: 20,
+    steps: ['Boca arriba con los brazos estirados por encima de la cabeza.', 'Sube el tronco y una rodilla a la vez y da una palmada por debajo de la pierna.', 'Baja controlado y alterna la pierna.'],
+    tip: 'Exhala al subir. Si te jala el cuello, haz el movimiento más pequeño.' },
 ];
 
 /* Calentamiento y vuelta a la calma para las misiones largas */
@@ -467,6 +504,31 @@ window.ROUTINES = [
     items: [{ ex: 'jog-easy', n: 300 }, { ex: 'run-steady', n: 600 }, { ex: 'walk-recovery', n: 90 }, { ex: 'run-steady', n: 600 }],
     cooldown: [{ ex: 'walk-recovery', n: 180 }, { ex: 'down-dog', n: 40 }, { ex: 'hamstring-stretch', n: 40 }] },
 
+  // ===== FUERZA PARA CORRER (4 × 20, 3 veces por semana, 60 s de descanso) =====
+  { id: 'r-fuerza-correr', name: 'Fuerza para Correr', level: 2, rest: 30, roundRest: 60, rounds: 4, ability: 'jetpack', tags: ['trail', 'fuerza', 'correr'],
+    desc: 'Potencia, acondicionamiento, core, estabilidad y resistencia para correr más y mejor. 4 rondas, 3 veces por semana. Usa una mancuerna, una garrafa de agua o tu mochila.',
+    warmup: [{ ex: 'leg-swing', n: 10 }, { ex: 'jumping-jacks', n: 30 }, { ex: 'squat', n: 10 }],
+    items: [{ ex: 'goblet-squat', n: 20 }, { ex: 'weighted-reverse-lunge', n: 20 }, { ex: 'leg-over-dumbbell', n: 25 }, { ex: 'weighted-split-squat', n: 10 }, { ex: 'weighted-lateral-lunge', n: 16 }],
+    cooldown: [{ ex: 'quad-stretch', n: 30 }, { ex: 'hip-flexor-stretch', n: 30 }, { ex: 'down-dog', n: 40 }] },
+  { id: 'r-motor-carrera', name: 'Motor de Carrera', level: 2, rest: 45, roundRest: 60, rounds: 4, ability: 'sprint', tags: ['trail', 'fuerza', 'correr'],
+    desc: 'Potencia, estabilidad y resistencia de zancada: rodilla al pecho, split, pulsos y saltos ágiles. 4 × 20 con 60 s entre rondas.',
+    warmup: [{ ex: 'leg-swing', n: 10 }, { ex: 'a-skip', n: 20 }, { ex: 'calf-raise', n: 15 }],
+    items: [{ ex: 'weighted-knee-drive', n: 10 }, { ex: 'weighted-split-squat', n: 10 }, { ex: 'goblet-pulse', n: 40 }, { ex: 'chair-hops', n: 20 }, { ex: 'single-leg-calf-raise', n: 15 }],
+    cooldown: [{ ex: 'quad-stretch', n: 30 }, { ex: 'down-dog', n: 40 }, { ex: 'figure-four', n: 30 }] },
+
+  // ===== TABATA HIIT (20 s a tope · 10 s de descanso) =====
+  { id: 'r-op-invierno', name: 'Operación Invierno', level: 2, rest: 10, rounds: 1, ability: 'sprint', tags: ['quemagrasa', 'cardio', 'tabata'],
+    desc: 'Tabata HIIT de 3 minutos sin equipo: 6 ejercicios de 20 s a tope con 10 s de respiro. Corto, brutal y en cualquier lugar.',
+    items: [{ ex: 'jump-squat', t: 20 }, { ex: 'front-kick', t: 20 }, { ex: 'lateral-shuffle', t: 20 }, { ex: 'jump-rope', t: 20 }, { ex: 'crunch-clap', t: 20 }, { ex: 'pushup', t: 20 }] },
+  { id: 'r-fragata-ventisca', name: 'Fragata Ventisca', level: 2, rest: 10, roundRest: 45, rounds: 2, ability: 'sprint', tags: ['quemagrasa', 'cardio', 'tabata'],
+    desc: 'Operación Invierno ×2 con calentamiento: unos 10 minutos de HIIT.',
+    warmup: [{ ex: 'jumping-jacks', n: 30 }, { ex: 'arm-circles', n: 20 }, { ex: 'squat', n: 10 }],
+    items: [{ ex: 'jump-squat', t: 20 }, { ex: 'front-kick', t: 20 }, { ex: 'lateral-shuffle', t: 20 }, { ex: 'jump-rope', t: 20 }, { ex: 'crunch-clap', t: 20 }, { ex: 'pushup', t: 20 }], cooldown: [{ ex: 'quad-stretch', n: 30 }, { ex: 'child-pose', n: 30 }] },
+  { id: 'r-fragata-glaciar', name: 'Fragata Glaciar', level: 3, rest: 10, roundRest: 60, rounds: 4, ability: 'jetpack', tags: ['quemagrasa', 'cardio', 'tabata'],
+    desc: 'Cuatro vueltas del Tabata de invierno con 1 minuto entre vueltas. Unos 20 minutos para veteranos.',
+    warmup: [{ ex: 'jumping-jacks', n: 45 }, { ex: 'arm-circles', n: 20 }, { ex: 'squat', n: 12 }, { ex: 'high-knees', n: 20 }],
+    items: [{ ex: 'jump-squat', t: 20 }, { ex: 'front-kick', t: 20 }, { ex: 'lateral-shuffle', t: 20 }, { ex: 'jump-rope', t: 20 }, { ex: 'crunch-clap', t: 20 }, { ex: 'pushup', t: 20 }], cooldown: [{ ex: 'quad-stretch', n: 30 }, { ex: 'hamstring-stretch', n: 40 }, { ex: 'child-pose', n: 40 }] },
+
   // ===== ESTIRA Y CALIENTA =====
   { id: 'r-alivio-lumbar', name: 'Alivio Lumbar', level: 1, rest: 5, rounds: 1, ability: 'shield', tags: ['estirar'],
     desc: 'Movilidad suave para la zona baja de la espalda. Ideal tras un día sentado o una marcha larga.',
@@ -518,6 +580,10 @@ const ALIAS = {
   'hill-sprint': 'Sprint a la Cresta', 'power-hike': 'Paso de Montaña', 'stair-climb': 'Torre de Asalto',
   'walk-recovery': 'Repliegue a Pie', 'downhill-run': 'Descenso del Barranco', 'a-skip': 'Zancada de Explorador',
   'strides': 'Rectas de Interceptor', 'backpack-hike': 'Marcha con Equipo',
+  'front-kick': 'Patada de Abordaje', 'lateral-shuffle': 'Deriva Lateral', 'crunch-clap': 'Palmada de Cubierta',
+  'goblet-squat': 'Sentadilla del Portador', 'weighted-reverse-lunge': 'Retirada con Carga', 'leg-over-dumbbell': 'Salto de Obstáculo',
+  'chair-hops': 'Esquiva de Trinchera', 'weighted-split-squat': 'Posición de Tirador', 'weighted-lateral-lunge': 'Flanqueo con Carga',
+  'weighted-knee-drive': 'Impulso del Sprint', 'goblet-pulse': 'Pulso de Resistencia',
 };
 window.EXERCISES.forEach((e) => { if (ALIAS[e.id]) e.alias = ALIAS[e.id]; });
 

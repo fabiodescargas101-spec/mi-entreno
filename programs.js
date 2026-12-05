@@ -53,12 +53,12 @@
 
   // ---------- Campañas (packs de varios días) ----------
   const PROGRAMS = [
-    { id: 'p-cumbre', name: 'Operación Cumbre', kicker: 'Preparación para subir el cerro · 4 semanas', ability: 'sprint', theme: 'mountain', fig: 'power-hike',
-      desc: 'Trail, cuestas, escaleras y piernas a una pierna. Cuatro semanas para llegar a la cima con fuerza y bajar sin destrozarte.',
-      days: ['r-reconocimiento', 'r-torre-asalto', 'r-reconocimiento', 'r-post-trail',
-        'r-pilar-hierro', 'r-sprint-cresta', 'r-descenso', 'r-pulmones-acero',
-        'r-torre-asalto', 'r-sprint', 'r-pilar-hierro', 'r-marcha-forzada',
-        'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-calentar-correr'],
+    { id: 'p-cumbre', name: 'Operación Cumbre', kicker: 'Preparación para subir el cerro · 5 semanas', ability: 'sprint', theme: 'mountain', fig: 'power-hike',
+      desc: 'Trail, cuestas, escaleras y fuerza para correr. Cinco semanas para llegar a la cima con fuerza y bajar sin destrozarte.',
+      days: ['r-reconocimiento', 'r-fuerza-correr', 'r-torre-asalto', 'r-reconocimiento', 'r-post-trail',
+        'r-pilar-hierro', 'r-sprint-cresta', 'r-motor-carrera', 'r-descenso', 'r-pulmones-acero',
+        'r-fuerza-correr', 'r-torre-asalto', 'r-sprint', 'r-pilar-hierro', 'r-marcha-forzada',
+        'r-motor-carrera', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-calentar-correr'],
       finale: 'Día de la cumbre: calienta y sube el cerro. Después registra la subida en «Registrar › Actividad».' },
     { id: 'p-forja', name: 'Forja de Calistenia', kicker: 'Fuerza con tu peso · 12 días', ability: 'lock', theme: 'steel', fig: 'pullup',
       desc: 'De los fundamentos a la dominada: tirar, empujar, pierna y core. Necesitas una barra o una mesa firme.',
@@ -72,9 +72,9 @@
 
   // ---------- Objetivos populares ----------
   const GOALS = [
-    ['quemagrasa', 'Quema grasa', ['r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
+    ['quemagrasa', 'Quema grasa', ['r-op-invierno', 'r-fragata-ventisca', 'r-fragata-glaciar', 'r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
     ['musculo', 'Aumentar músculo', ['r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-superior', 'r-leyenda-spartan', 'r-piramide', 'bf-pecho-3', 'bf-piernas-3']],
-    ['montana', 'Resistencia de montaña', ['r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
+    ['montana', 'Resistencia de montaña', ['r-fuerza-correr', 'r-motor-carrera', 'r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
     ['mantener', 'Mantenimiento', ['r-intermedio', 'r-ciudadela', 'r-forja-base', 'r-espalda', 'r-camino-ninja', 'r-estira']],
   ];
   const STRETCHES = ['r-alivio-lumbar', 'r-antes-dormir', 'r-calentar-correr', 'r-post-trail', 'r-estira'];
