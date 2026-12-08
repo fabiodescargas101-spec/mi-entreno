@@ -231,6 +231,52 @@ Estima la porción que se ve y sus valores nutrimentales. Responde SOLO JSON con
 Usa números, no texto, en gramos, kcal, proteina, carbohidratos y grasa. Si no hay comida, devuelve {"alimentos":[],"nota":"..."}.`;
 function aiKey() { return sync.geminiKey || ''; }
 function aiModel() { return sync.geminiModel || 'gemini-flash-latest'; }
+
+// ---------- Conexión con Gemini (compartida por la foto del plato y Dot) ----------
+const GEM = 'https://generativelanguage.googleapis.com/v1beta/';
+async function geminiModels(force) { // pregunta a Google qué modelos «flash» tiene disponibles tu clave
+  if (!force && sync.geminiModels && sync.geminiModelsAt > Date.now() - 7 * DAY) return sync.geminiModels;
+  try {
+    const r = await fetch(GEM + 'models?pageSize=200', { headers: { 'x-goog-api-key': aiKey() } });
+    const j = await r.json().catch(() => ({})); if (!r.ok) return null;
+    const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+    const list = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace('models/', ''))
+      .filter((n) => /flash/.test(n) && !/image|tts|audio|live|embed|native|exp/.test(n))
+      .sort((a, b) => (/latest/.test(b) - /latest/.test(a)) || (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
+    sync.geminiModels = list; sync.geminiModelsAt = Date.now(); saveSync(); return list;
+  } catch (e) { return null; }
+}
+async function geminiCall(payload) { // devuelve el texto; si falla, lanza un error explicado
+  let models = [...new Set([aiModel(), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'])];
+  let discovered = false, lastErr = '';
+  for (let i = 0; i < models.length; i++) {
+    const m = models[i];
+    let r;
+    try { r = await fetch(`${GEM}models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(payload) }); }
+    catch (e) { throw new Error('Sin conexión a internet o la red bloqueó a Google.'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const c = j.candidates && j.candidates[0];
+      const t = (c && c.content && c.content.parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
+      if (t) { if (m !== aiModel()) { sync.geminiModel = m; saveSync(); } return t; }
+      lastErr = `${m}: respuesta vacía${c && c.finishReason ? ' (' + c.finishReason + ')' : j.promptFeedback && j.promptFeedback.blockReason ? ' (bloqueada: ' + j.promptFeedback.blockReason + ')' : ''}`;
+    } else {
+      const msg = (j.error && j.error.message) || 'error ' + r.status;
+      if (r.status === 400 && /api.?key/i.test(msg)) throw new Error('La clave de Gemini no es válida. Cópiala de nuevo en ⚙.');
+      if (r.status === 403) throw new Error('Tu clave no tiene permiso para Gemini. Créala en aistudio.google.com/apikey (no en Google Cloud).');
+      lastErr = `${m}: ${msg.slice(0, 160)}`; // modelo retirado, límite de ese modelo o falla del servidor: probar otro
+    }
+    if (!discovered && i === models.length - 1) { discovered = true; const list = await geminiModels(true); if (list) models = models.concat(list.filter((x) => !models.includes(x))); }
+  }
+  throw new Error(/429|quota|exhausted/i.test(lastErr) ? 'Se acabó el límite gratuito de Gemini por ahora (por minuto o por día). Prueba en un rato.' : 'Gemini no respondió. ' + lastErr);
+}
+async function geminiTest() {
+  if (!aiKey()) return toast('Primero pega tu clave de Gemini');
+  toast('Probando conexión con Gemini…');
+  try { const t = await geminiCall({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: OK' }] }], generationConfig: { maxOutputTokens: 512 } });
+    alert(`✅ Gemini responde (modelo ${aiModel()}): ${t.slice(0, 40)}`); }
+  catch (e) { alert('❌ ' + e.message); }
+}
 async function photoFood() {
   if (!aiKey()) return nutSettings(true);
   const file = await pickImage(false); if (!file) return;
@@ -239,24 +285,7 @@ async function photoFood() {
   nutAI = { img: dataUrl, items: null, busy: true };
   aiModal();
   try {
-    const body = JSON.stringify({ contents: [{ parts: [{ text: AI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
-    const models = [...new Set([aiModel(), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'])];
-    let d = null, lastErr = null;
-    for (const m of models) {
-      let r;
-      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body }); }
-      catch (e) { throw new Error('Sin conexión a internet o la red bloqueó a Google.'); }
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) { d = j; nutAI.model = m; break; }
-      const msg = (j.error && j.error.message) || 'error ' + r.status;
-      if (r.status === 400 && /api key/i.test(msg)) throw new Error('La clave de Gemini no es válida. Cópiala de nuevo en ⚙.');
-      if (r.status === 403) throw new Error('La clave no tiene permiso para Gemini. Créala en aistudio.google.com/apikey.');
-      if (r.status === 429) throw new Error('Se acabó el límite gratuito de hoy o del minuto. Prueba en un rato.');
-      lastErr = new Error(msg); // modelo no disponible: prueba el siguiente
-    }
-    if (!d) throw lastErr || new Error('Ningún modelo respondió');
-    const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    if (!txt) throw new Error('Gemini no devolvió respuesta (puede que la foto no se vea clara).');
+    const txt = await geminiCall({ contents: [{ role: 'user', parts: [{ text: AI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
     const j = JSON.parse(txt.replace(/^```json|```$/g, '').trim());
     nutAI.items = (j.alimentos || []).map((a) => ({ id: 'ai-' + uid(), name: String(a.nombre || 'Alimento'), portion: String(a.porcion || '1 porción'), g: toNum(a.gramos) || 0,
       kcal: Math.round(toNum(a.kcal) || 0), p: r1n(toNum(a.proteina) || 0), c: r1n(toNum(a.carbohidratos) || 0), f: r1n(toNum(a.grasa) || 0), src: 'ai', cat: 'Mis alimentos', on: true }));
@@ -294,7 +323,7 @@ function nutSettings(needKey) {
     <label>Clave de Gemini<input id="g-key" value="${esc(aiKey())}" placeholder="AIza…" autocomplete="off" spellcheck="false"></label>
     <label>Modelo<input id="g-model" value="${esc(aiModel())}" autocomplete="off" spellcheck="false"></label>
     <p class="muted small">La foto se envía a Google para analizarla. El plan gratuito tiene un límite diario de consultas.</p>
-    <button class="btn block" data-action="nut-key-save">Guardar</button>
+    <div class="row"><button class="btn" data-action="nut-key-save">Guardar</button><button class="btn ghost" data-action="gem-test">Probar conexión</button></div>
     <h3>Mis alimentos</h3>
     ${state.customFoods.length ? `<ul class="log">${state.customFoods.map((f) => `<li><span class="grow">${esc(f.name)}</span><small>${num(f.kcal, 0)} kcal</small><button class="x" data-action="nut-cf-del" data-id="${esc(f.id)}" aria-label="Borrar">✕</button></li>`).join('')}</ul>` : '<p class="muted small">Aún no guardas alimentos propios.</p>'}
     <button class="btn ghost block" data-action="close">Cerrar</button>`);
@@ -319,7 +348,8 @@ function nutAction(a, el) {
     case 'nut-barcode': scanBarcode(); return true;
     case 'nut-photo': photoFood(); return true;
     case 'nut-settings': nutSettings(); return true;
-    case 'nut-key-save': sync.geminiKey = $('#g-key').value.trim(); sync.geminiModel = $('#g-model').value.trim() || 'gemini-flash-latest'; saveSync(); closeModal(); toast('Clave guardada en este teléfono'); return true;
+    case 'gem-test': if ($('#g-key')) { sync.geminiKey = $('#g-key').value.trim(); saveSync(); } geminiTest(); return true;
+    case 'nut-key-save': sync.geminiModels = null; sync.geminiKey = $('#g-key').value.trim(); sync.geminiModel = $('#g-model').value.trim() || 'gemini-flash-latest'; saveSync(); closeModal(); toast('Clave guardada en este teléfono'); return true;
     case 'nut-cf-del': state.customFoods = state.customFoods.filter((f) => f.id !== el.dataset.id); save(); nutSettings(); return true;
     case 'nut-custom': customFoodModal(); return true;
     case 'nut-custom-save': {

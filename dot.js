@@ -71,24 +71,12 @@ async function dotAsk(q) {
   if (!aiKey()) return dotOffline(q);
   const recent = dotMsgs.slice(-12); while (recent.length && recent[0].r !== 'u') recent.shift(); // Gemini pide empezar con el usuario
   const history = recent.map((m) => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t }] }));
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: DOT_SYSTEM + '\n\nDatos del usuario ahora mismo:\n' + dotContext() }] },
-    contents: history, generationConfig: { temperature: 0.5, maxOutputTokens: 700 },
-  });
-  const models = [...new Set([aiModel(), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'])];
-  let lastErr = null;
-  for (const m of models) {
-    let r;
-    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body }); }
-    catch (e) { return dotOffline(q) + '\n\n(Sin conexión: respuesta guardada.)'; }
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) { const t = j.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim(); if (t) return t; lastErr = 'Respuesta vacía'; continue; }
-    const msg = (j.error && j.error.message) || 'error ' + r.status;
-    if (r.status === 400 && /api key/i.test(msg)) return 'Mi enlace falla: la clave de Gemini no es válida. Revísala en ⚙.';
-    if (r.status === 429) return 'Agoté el límite gratuito de consultas por ahora. Inténtalo en un rato.\n\n' + dotOffline(q);
-    lastErr = msg;
-  }
-  return `No pude contactar con mi núcleo (${lastErr}).\n\n` + dotOffline(q);
+  try {
+    return await geminiCall({
+      systemInstruction: { parts: [{ text: DOT_SYSTEM + '\n\nDatos del usuario ahora mismo:\n' + dotContext() }] },
+      contents: history, generationConfig: { temperature: 0.5, maxOutputTokens: 4096 },
+    });
+  } catch (e) { return `⚠️ ${e.message}\n\nMientras tanto, mi respuesta guardada:\n${dotOffline(q)}`; }
 }
 
 // ---------- Interfaz ----------
@@ -131,6 +119,7 @@ function dotAction(a, el) {
     case 'dot-menu': openModal(`<h2>Dot</h2><div class="center">${dotIcon(90)}</div>
       <p class="muted">Dot usa tu clave gratuita de Gemini (la misma de la foto del plato). Tu conversación se guarda solo en este teléfono.</p>
       <button class="btn block" data-action="nut-settings">🔑 Clave de Gemini</button>
+      <button class="btn ghost block" data-action="gem-test">📡 Probar conexión</button>
       <button class="btn ghost block danger" data-action="dot-clear">Borrar conversación</button>
       <button class="btn ghost block" data-action="dot-open">Volver al chat</button>`); return true;
     case 'dot-clear': if (confirm('¿Borrar la conversación con Dot?')) { dotMsgs = []; dotSave(); dotOpen(); } return true;
