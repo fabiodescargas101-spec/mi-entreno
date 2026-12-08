@@ -95,6 +95,18 @@ Sección en Misiones con métodos publicados de entrenadores y fondistas de éli
 
 Campañas **Medio Maratón** (8 semanas, 32 sesiones) y **Maratón** (12 semanas, 48 sesiones), y filtro 🏅 Alto rendimiento.
 
+## Noche en casa (doble sesión)
+
+Para quien corre en la mañana y fortalece en la noche: sesiones en casa **sin correr ni saltar** (silenciosas), de 9 a 33 minutos.
+
+- **Noche A · Piernas de Fondista** (después de un rodaje suave): sóleo, una pierna, bajada excéntrica, Copenhague, glúteo medio y gemelo.
+- **Noche B · Isquios y Cadera** (después de umbral, intervalos o cuestas): curl nórdico, puente a una pierna, búlgara, sentadilla en pared, perro de caza.
+- **Noche C · Core del Corredor**: bicho muerto, plancha lateral, canoa, toques de hombro, superman.
+- **Noche D · Brazos y Postura**: flexiones, remo invertido, fondos, ángel inverso, plancha.
+- **Noche E · Recuperación y Movilidad** (después de la tirada larga).
+
+Campañas **Noches de Medio Maratón** (8 semanas) y **Noches de Maratón** (12 semanas), de 3 noches por semana. Desde las 17 h, «Iniciar» y «Continúa tu campaña» priorizan el plan de noche.
+
 ## Tabata: Operación Invierno
 
 Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.

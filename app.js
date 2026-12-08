@@ -250,7 +250,11 @@ const fatLabel = (f, sx) => { const t = sx === 'm' ? [21, 25, 32] : [14, 18, 25]
 // ---------- Campañas ----------
 const progState = (pid) => state.programs[pid] || { day: 0, log: [] };
 const findProg = (pid) => PG.PROGRAMS.find((p) => p.id === pid);
-const activeProg = () => PG.PROGRAMS.map((p) => ({ p, st: progState(p.id) })).filter(({ p, st }) => st.day > 0 && st.day < p.days.length).sort((a, b) => (b.st.last || 0) - (a.st.last || 0))[0];
+const activeProg = () => { // de noche (desde las 17 h) prioriza el plan de noche; de día, el de correr
+  const night = new Date().getHours() >= 17;
+  return PG.PROGRAMS.map((p) => ({ p, st: progState(p.id) })).filter(({ p, st }) => st.day > 0 && st.day < p.days.length)
+    .sort((a, b) => ((!!b.p.night === night) - (!!a.p.night === night)) || (b.st.last || 0) - (a.st.last || 0))[0];
+};
 
 // ============ UI general ============
 let tab = 'hoy';
@@ -502,7 +506,7 @@ function soloParaTi() {
   ['r-pilar-hierro', 'r-torre-asalto', 'r-reconocimiento', 'r-forja-base', 'r-contraataque', 'r-hiit'].forEach(add);
   return out;
 }
-const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['elite', '🏅 Alto rendimiento'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
+const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['elite', '🏅 Alto rendimiento'], ['noche', '🌙 Noche en casa'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
 function quickList(q) {
   const all = allRoutines(), mins = (r) => routineEstimate(r).total / 60;
   if (q === 'recent') return ['Recientes', [...new Set([...state.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.routineId))].map(findRoutine).filter(Boolean)];
@@ -515,7 +519,7 @@ function quickList(q) {
   if (q.startsWith('goal:')) { const g = PG.GOALS.find((x) => x[0] === q.slice(5)); return [g[1], g[2].map(findRoutine).filter(Boolean)]; }
   if (q === 'foryou') return ['Solo para ti', soloParaTi(), 'Según tu objetivo, tu recuperación y los músculos que menos has trabajado esta semana.'];
   if (q === 'all') return ['Todas las misiones', all];
-  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT', elite: 'Alto rendimiento' };
+  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT', elite: 'Alto rendimiento', noche: 'Noche en casa (doble sesión)' };
   return [names[q] || q, all.filter((r) => (r.tags || []).includes(q))];
 }
 function showQuick(q) {
@@ -537,6 +541,12 @@ function renderEntrenar() {
     <div class="hscroll coach-row">${PG.COACHES.map(([rid, who, what, ic]) => { const r = findRoutine(rid); return r ? `<button class="coach-card" data-action="routine" data-id="${rid}"><span class="coach-ic">${ic}</span><small class="kicker">${esc(who)}</small><b>${esc(r.name)}</b><small>${esc(what)}</small><span class="muted small">${fmtMin(routineEstimate(r).total)}</span></button>` : ''; }).join('')}</div>
     <div class="row"><button class="btn small" data-action="prog-open" data-id="p-medio">🏅 Plan Medio Maratón</button><button class="btn small" data-action="prog-open" data-id="p-maraton">🏅 Plan Maratón</button></div>
     <p class="muted small">Inspirado en métodos publicados de esos entrenadores; no están avalados por ellos.</p>
+
+    <h2>🌙 Noche en casa <span class="badge-new">DOBLE SESIÓN</span></h2>
+    <p class="muted small mt0">¿Corriste en la mañana? En la noche, fortalecimiento en casa sin correr ni saltar (silencioso), 20–35 minutos.</p>
+    <div class="m-list">${['r-noche-piernas', 'r-noche-isquios', 'r-noche-core', 'r-noche-superior', 'r-noche-recupera'].map(findRoutine).map(mRow).join('')}</div>
+    <div class="row"><button class="btn small" data-action="prog-open" data-id="p-noches-medio">🌙 Noches Medio Maratón</button><button class="btn small" data-action="prog-open" data-id="p-noches-maraton">🌙 Noches Maratón</button></div>
+    <p class="muted small">Guía rápida: rodaje suave → Noche A o C · umbral, intervalos o cuestas → Noche B · tirada larga → Noche E · descanso de correr → Noche D.</p>
 
     <h2>Habilidades de armadura</h2>
     <div class="hscroll ab-row">${Object.entries(PG.ABILITIES).map(([k, a]) => `<button class="ab-card ab-${k}" data-action="quick" data-q="ab:${k}"><span class="ab-ic">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></button>`).join('')}</div>
