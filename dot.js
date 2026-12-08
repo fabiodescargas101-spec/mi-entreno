@@ -115,7 +115,7 @@ function dotAction(a, el) {
     case 'dot-open': dotOpen(); setTimeout(() => $('#dot-in')?.focus(), 80); return true;
     case 'dot-send': dotSend($('#dot-in')?.value); return true;
     case 'dot-q': dotSend(el.dataset.q); return true;
-    case 'dot-say': { const m = dotMsgs[+el.dataset.i]; if (m) { const was = state.settings.voice; state.settings.voice = true; say(m.t.replace(/[*#•-]/g, ' ')); state.settings.voice = was; } return true; }
+    case 'dot-say': { const m = dotMsgs[+el.dataset.i]; if (m) { const was = state.settings.voice; state.settings.voice = true; say(m.t.replace(/^\s*[-•*]\s+/gm, '').replace(/[*#•]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s*\n+\s*/g, '. ').replace(/\.\s*\./g, '.')); state.settings.voice = was; } return true; }
     case 'dot-menu': openModal(`<h2>Dot</h2><div class="center">${dotIcon(90)}</div>
       <p class="muted">Dot usa tu clave gratuita de Gemini (la misma de la foto del plato). Tu conversación se guarda solo en este teléfono.</p>
       <button class="btn block" data-action="nut-settings">🔑 Clave de Gemini</button>

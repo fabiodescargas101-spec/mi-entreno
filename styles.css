@@ -615,3 +615,5 @@ a { color: var(--accent); }
 .dot-input { display: flex; gap: 8px; align-items: center; }
 .dot-input input { margin: 0; }
 .dot-input .btn { flex: 0 0 auto; padding: 11px 16px; }
+
+input[type=range] { padding: 0; height: 32px; accent-color: var(--accent); background: none; border: 0; }

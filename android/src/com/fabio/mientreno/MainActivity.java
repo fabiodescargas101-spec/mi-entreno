@@ -227,6 +227,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setVoice(float rate, float pitch) { // velocidad y tono: 1 = normal
+            if (tts != null) { tts.setSpeechRate(rate); tts.setPitch(pitch); }
+        }
+
+        @JavascriptInterface
         public void stopSpeaking() { if (ttsReady) tts.stop(); }
 
         @JavascriptInterface

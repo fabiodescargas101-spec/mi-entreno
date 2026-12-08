@@ -53,7 +53,7 @@ const defaults = () => ({
   days: {},            // registro diario: { [AAAA-MM-DD]: { steps?, sleep?, water?, kcalIn? } }
   food: {},            // comidas: { [AAAA-MM-DD]: [{ id, meal, fid, name, portion, qty, unit, g, kcal, p, c, f, src }] }
   customFoods: [],     // alimentos propios y productos guardados de Open Food Facts
-  settings: { sound: true, voice: true, theme: 'nebula' },
+  settings: { sound: true, voice: true, theme: 'nebula', voiceRate: 0.85, voicePitch: 1 },
 });
 const normalize = (s) => {
   const d = defaults();
@@ -1026,6 +1026,9 @@ function renderAjustes() {
     <div class="card"><h3>Entrenamiento</h3>
       <label class="switch"><input type="checkbox" data-setting="sound" ${s.sound ? 'checked' : ''}> Pitidos de cuenta atrás</label>
       <label class="switch"><input type="checkbox" data-setting="voice" ${s.voice ? 'checked' : ''}> Anunciar ejercicios en voz alta</label>
+      <label>Velocidad de la voz: <b id="vr-l">${num(+s.voiceRate || 0.85, 2)}×</b><input type="range" id="voice-rate" min="0.5" max="1.3" step="0.05" value="${+s.voiceRate || 0.85}"></label>
+      <label>Tono de la voz: <b id="vp-l">${num(+s.voicePitch || 1, 2)}</b><input type="range" id="voice-pitch" min="0.6" max="1.4" step="0.05" value="${+s.voicePitch || 1}"></label>
+      <button type="button" class="btn ghost small" data-action="voice-test">🔊 Probar voz</button>
     </div>
     ${NATIVE ? `<div class="card"><h3>Respaldo automático</h3>
       <p>✅ Tus datos se guardan dentro de la app y, cada vez que cambias algo, en el archivo <b>Descargas/mi-entreno-respaldo.json</b> de tu teléfono.</p>
@@ -1064,9 +1067,10 @@ function beep(freq = 880, dur = 0.12) {
 }
 function say(text) {
   if (!state.settings.voice) return;
-  if (NATIVE && NATIVE.speak) { try { if (NATIVE.speak(text)) return; } catch (e) {} }
+  const rate = +state.settings.voiceRate || 0.85, pitch = +state.settings.voicePitch || 1;
+  if (NATIVE && NATIVE.speak) { try { if (NATIVE.setVoice) NATIVE.setVoice(rate, pitch); if (NATIVE.speak(text)) return; } catch (e) {} }
   if (!('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; speechSynthesis.speak(u); } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-MX'; u.rate = rate; u.pitch = pitch; speechSynthesis.speak(u); } catch (e) {}
 }
 function buildSteps(r) {
   const steps = [{ kind: 'prep', sec: 10 }];
@@ -1500,6 +1504,7 @@ function onClick(ev) {
       return;
     case 'back': return backAction();
     case 'theme': state.settings.theme = el.dataset.k; save(); return render();
+    case 'voice-test': { const was = state.settings.voice; state.settings.voice = true; say('Enlace establecido. Soy Dot. Siguiente ejercicio: sentadilla con salto, veinte segundos a tope.'); state.settings.voice = was; return; }
     default: if (a && !nutAction(a, el)) dotAction(a, el);
   }
 }
@@ -1533,6 +1538,10 @@ if (!NATIVE) window.addEventListener('popstate', () => {
   lastBack = Date.now(); toast('Pulsa atrás otra vez para salir'); history.pushState({ app: true }, '');
 });
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'voice-rate' || ev.target.id === 'voice-pitch') {
+    const k = ev.target.id === 'voice-rate' ? 'voiceRate' : 'voicePitch'; state.settings[k] = +ev.target.value;
+    const l = $(ev.target.id === 'voice-rate' ? '#vr-l' : '#vp-l'); if (l) l.textContent = num(+ev.target.value, 2) + (k === 'voiceRate' ? '×' : ''); persist();
+  }
   if (ev.target.id && ev.target.id.startsWith('a-')) activityPreview();
   if (ev.target.id === 'ex-q') { exQuery = ev.target.value; renderExList(); }
   if (ev.target.id === 'lib-q') { libQuery = ev.target.value; libShown = 40; renderLibList(); }
