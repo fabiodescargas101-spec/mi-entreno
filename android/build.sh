@@ -12,7 +12,7 @@ trap 'rm -r "$OUT"' EXIT
 
 # 1) Archivos de la app web → assets/www
 mkdir -p "$OUT/assets/www/icons" "$OUT/assets/www/vendor"
-for f in index.html styles.css app.js exercises.js programs.js avatar.js library.js musclemap.js foods.js nutricion.js manifest.webmanifest; do
+for f in index.html styles.css app.js exercises.js programs.js avatar.js library.js musclemap.js foods.js nutricion.js dot.js manifest.webmanifest; do
   cp "$ROOT/$f" "$OUT/assets/www/"
 done
 cp "$ROOT"/icons/* "$OUT/assets/www/icons/"

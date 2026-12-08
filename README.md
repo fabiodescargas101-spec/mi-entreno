@@ -103,6 +103,15 @@ En Ajustes → Colores eliges **🌌 Nebulosa** (fondo espacial turquesa, azul, 
 - **Foto del plato**: con una clave gratuita de Google Gemini (aistudio.google.com/apikey, se guarda solo en tu teléfono), la IA identifica los alimentos y estima porción y calorías. Revisas y corriges antes de añadir.
 - **Alimentos propios**: crea los tuyos con los datos de la etiqueta.
 
+## Dot: IA de apoyo
+
+Botón flotante con una sonda observadora (dibujo propio) en todas las pantallas. Dot responde dudas de nutrición, hidratación, sueño y entrenamiento usando tus datos del día (calorías y proteína que llevas y te faltan, si entrenaste, tu meta y tu campaña).
+
+- Piensa con **Google Gemini** usando la misma clave gratuita de la foto del plato (Nutrición › ⚙). Tus preguntas y datos del día se envían a Google.
+- Sin clave o sin internet responde las dudas comunes con respuestas guardadas: proteína en la noche, arroz o carbohidratos de noche, cuánta agua tomar y cómo vas hoy.
+- La conversación se guarda solo en el teléfono (no en Drive). 🔊 lee la respuesta en voz alta.
+- Orienta, no sustituye a un nutriólogo o médico.
+
 ## Más ejercicios: wger
 
 En **Arsenal → Biblioteca** puedes elegir la fuente **wger**: cientos de ejercicios de la base libre [wger](https://wger.de) (CC BY-SA 4.0) con nombres e instrucciones en español. Se descargan al abrirla y se añaden a tu arsenal igual que los de Free Exercise DB.

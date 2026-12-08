@@ -589,3 +589,29 @@ a { color: var(--accent); }
 .food-head input { margin: 8px 0 2px; }
 :root[data-theme="nebula"] .food-head { background: #0f1a28; }
 :root:not([data-theme="nebula"]) .food-head { background: #1b1b1e; }
+
+/* ===== Dot: IA de apoyo ===== */
+.dot-fab { position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 15; width: 60px; height: 60px; border-radius: 50%; border: 1px solid rgba(95,242,214,.5);
+  background: radial-gradient(circle at 50% 40%, #12324a, #070d18 70%); box-shadow: 0 0 18px rgba(54,227,208,.45), 0 6px 18px rgba(0,0,0,.6); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.dot-icon.float { animation: dotFloat 3s ease-in-out infinite; }
+@keyframes dotFloat { 50% { transform: translateY(-3px); } }
+.dot-icon .dot-eye { transform-origin: 32px 31px; animation: dotEye 4s ease-in-out infinite; }
+@keyframes dotEye { 0%, 90%, 100% { transform: scale(1); } 94% { transform: scale(1, .15); } }
+.thinking .dot-icon .dot-eye { animation: dotThink .8s ease-in-out infinite; }
+@keyframes dotThink { 50% { opacity: .45; transform: scale(.8); } }
+.modal.dot-mode .sheet { height: 92vh; display: flex; flex-direction: column; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.dot-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.dot-head { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.dot-head b { display: block; font-family: var(--display); font-size: 1.4rem; letter-spacing: .06em; color: var(--accent); }
+.dot-head small { display: block; }
+.dot-head .icon { width: 38px; height: 38px; }
+.dot-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 2px; display: flex; flex-direction: column; gap: 8px; }
+.dot-msg { max-width: 88%; padding: 9px 12px; border-radius: 16px; position: relative; font-size: .95rem; line-height: 1.4; }
+.dot-msg p, .dot-msg .dm { margin: 0; } .dot-msg ul { margin: 4px 0; padding-left: 18px; }
+.dot-msg.u { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
+.dot-msg.d { align-self: flex-start; background: rgba(10, 30, 44, .9); border: 1px solid #1d4650; border-bottom-left-radius: 4px; padding-right: 34px; }
+.dot-say { position: absolute; right: 4px; top: 4px; border: 0; background: none; cursor: pointer; font-size: .9rem; opacity: .7; }
+.dot-chips { padding: 6px 0; }
+.dot-input { display: flex; gap: 8px; align-items: center; }
+.dot-input input { margin: 0; }
+.dot-input .btn { flex: 0 0 auto; padding: 11px 16px; }

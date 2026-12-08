@@ -259,7 +259,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
-function openModal(html) { modalBack = null; curView = null; $('#modal-body').innerHTML = html; $('#modal').classList.add('open'); $('#modal').scrollTop = 0; $('#modal-body').scrollTop = 0; }
+function openModal(html) { $('#modal').classList.remove('dot-mode'); modalBack = null; curView = null; $('#modal-body').innerHTML = html; $('#modal').classList.add('open'); $('#modal').scrollTop = 0; $('#modal-body').scrollTop = 0; }
 function closeModal() { modalBack = null; curView = null; $('#modal').classList.remove('open'); }
 function go(t) { tab = t; closeModal(); render(); window.scrollTo(0, 0); }
 
@@ -1500,7 +1500,7 @@ function onClick(ev) {
       return;
     case 'back': return backAction();
     case 'theme': state.settings.theme = el.dataset.k; save(); return render();
-    default: if (a) nutAction(a, el);
+    default: if (a && !nutAction(a, el)) dotAction(a, el);
   }
 }
 // Al abrir una ficha desde otra ventana, «atrás» vuelve a la ventana anterior
