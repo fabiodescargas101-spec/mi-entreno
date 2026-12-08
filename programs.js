@@ -64,6 +64,32 @@
       desc: 'De los fundamentos a la dominada: tirar, empujar, pierna y core. Necesitas una barra o una mesa firme.',
       days: ['r-forja-base', 'r-contraataque', 'r-forja-base', 'r-pilar-hierro', 'r-ascenso-vertical', 'r-bloqueo-armadura',
         'r-forja-base', 'r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-bloqueo-armadura', 'r-ultimo-bastion'] },
+    { id: 'p-medio', name: 'Medio Maratón', kicker: 'Alto rendimiento · 21 km · 8 semanas', ability: 'sprint', theme: 'steel', fig: 'tempo-run',
+      desc: 'Plan de 8 semanas y 4 sesiones por semana inspirado en métodos de élite: umbral (Daniels), cuestas (Lydiard), fartlek keniano, tiradas largas suaves (80/20) y fuerza de fondista.',
+      days: ['r-reconocimiento', 'r-fuerza-fondista', 'r-fartlek-keniano', 'r-tirada-larga',
+        'r-regenerativo', 'r-daniels-umbral', 'r-pliometria-fondo', 'r-tirada-larga',
+        'r-lydiard-cuestas', 'r-fuerza-fondista', 'r-fartlek-keniano', 'r-tirada-larga',
+        'r-regenerativo', 'r-daniels-umbral', 'r-fuerza-fondista', 'r-tirada-larga-2',
+        'r-intervalos-vo2', 'r-pliometria-fondo', 'r-doble-umbral', 'r-tirada-larga-2',
+        'r-lydiard-cuestas', 'r-fuerza-fondista', 'r-daniels-umbral', 'r-tirada-larga-2',
+        'r-intervalos-vo2', 'r-regenerativo', 'r-doble-umbral', 'r-tirada-larga',
+        'r-fartlek-keniano', 'r-regenerativo', 'r-reconocimiento', 'r-calentar-correr'],
+      finale: 'Semana de carrera: el día de la prueba calienta 10 minutos, sal tranquilo los primeros 5 km y registra la carrera en «Registrar › Actividad».' },
+    { id: 'p-maraton', name: 'Maratón', kicker: 'Alto rendimiento · 42 km · 12 semanas', ability: 'sprint', theme: 'fire', fig: 'long-run',
+      desc: 'Plan de 12 semanas y 4 sesiones por semana: base aeróbica y cuestas (Lydiard), umbral (Daniels y método noruego), bloques a ritmo de maratón (Canova), tiradas progresivas hasta 2 h 30 y fuerza para no lesionarte.',
+      days: ['r-reconocimiento', 'r-fuerza-fondista', 'r-fartlek-keniano', 'r-tirada-larga',
+        'r-regenerativo', 'r-lydiard-cuestas', 'r-fuerza-fondista', 'r-tirada-larga',
+        'r-daniels-umbral', 'r-pliometria-fondo', 'r-regenerativo', 'r-tirada-larga-2',
+        'r-lydiard-cuestas', 'r-fuerza-fondista', 'r-doble-umbral', 'r-tirada-larga-2',
+        'r-regenerativo', 'r-ritmo-maraton', 'r-fuerza-fondista', 'r-tirada-larga',
+        'r-intervalos-vo2', 'r-pliometria-fondo', 'r-daniels-umbral', 'r-tirada-larga-2',
+        'r-regenerativo', 'r-ritmo-maraton', 'r-fuerza-fondista', 'r-tirada-larga-3',
+        'r-doble-umbral', 'r-regenerativo', 'r-ritmo-maraton', 'r-tirada-larga-2',
+        'r-intervalos-vo2', 'r-fuerza-fondista', 'r-ritmo-maraton', 'r-tirada-larga-3',
+        'r-daniels-umbral', 'r-fuerza-fondista', 'r-fartlek-keniano', 'r-tirada-larga-2',
+        'r-fartlek-keniano', 'r-regenerativo', 'r-ritmo-maraton', 'r-tirada-larga',
+        'r-regenerativo', 'r-reconocimiento', 'r-regenerativo', 'r-calentar-correr'],
+      finale: 'Día del maratón: carbohidratos los 2–3 días previos, sal más lento que tu ritmo los primeros 10 km, gel o plátano cada 35–40 min y agua en cada puesto. Registra tu carrera en «Registrar › Actividad».' },
     { id: 'p-recluta', name: 'De Recluta a Spartan', kicker: 'Cuerpo completo en casa · 20 días', ability: 'jetpack', theme: 'fire', fig: 'burpees',
       desc: 'La campaña clásica: empieza suave y termina con las misiones legendarias.',
       days: ['r-principiante', 'r-cardio-suave', 'r-abs', 'r-principiante', 'r-estira', 'r-intermedio', 'r-hiit', 'r-piernas', 'r-superior', 'r-espalda',
@@ -72,10 +98,22 @@
 
   // ---------- Objetivos populares ----------
   const GOALS = [
+    ['fondo', 'Medio maratón y maratón', ['r-daniels-umbral', 'r-tirada-larga', 'r-fartlek-keniano', 'r-ritmo-maraton', 'r-doble-umbral', 'r-fuerza-fondista', 'r-pliometria-fondo', 'r-intervalos-vo2']],
     ['quemagrasa', 'Quema grasa', ['r-op-invierno', 'r-fragata-ventisca', 'r-fragata-glaciar', 'r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
     ['musculo', 'Aumentar músculo', ['r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-superior', 'r-leyenda-spartan', 'r-piramide', 'bf-pecho-3', 'bf-piernas-3']],
     ['montana', 'Resistencia de montaña', ['r-fuerza-correr', 'r-motor-carrera', 'r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
     ['mantener', 'Mantenimiento', ['r-intermedio', 'r-ciudadela', 'r-forja-base', 'r-espalda', 'r-camino-ninja', 'r-estira']],
+  ];
+  // Métodos de entrenadores y fondistas de élite (descripciones propias; no implican aval de esas personas)
+  const COACHES = [
+    ['r-daniels-umbral', 'Jack Daniels', 'Ritmos por zonas (VDOT): umbral e intervalos', '📐'],
+    ['r-lydiard-cuestas', 'Arthur Lydiard', 'Base aeróbica y fuerza en cuestas', '⛰️'],
+    ['r-fartlek-keniano', 'Escuela keniana', 'Fartlek: cambios de ritmo sin parar', '🌍'],
+    ['r-doble-umbral', 'Método noruego', 'Mucho umbral controlado, poco agotamiento', '❄️'],
+    ['r-ritmo-maraton', 'Renato Canova', 'Trabajo específico a ritmo de maratón', '🎯'],
+    ['r-tirada-larga', 'Stephen Seiler · 80/20', '80 % suave, 20 % intenso', '⚖️'],
+    ['r-fuerza-fondista', 'Fuerza del fondista', 'Nórdico, Copenhague, sóleo y una pierna', '🦵'],
+    ['r-pliometria-fondo', 'Economía de carrera', 'Pliometría y técnica: gastar menos por km', '⚡'],
   ];
   const STRETCHES = ['r-alivio-lumbar', 'r-antes-dormir', 'r-calentar-correr', 'r-post-trail', 'r-estira'];
 
@@ -86,5 +124,5 @@
     ['escaleras', 'Escaleras', '🪜', 8.8], ['gym', 'Gimnasio / pesas', '🏋️', 5.0], ['yoga', 'Yoga / movilidad', '🧘', 2.8], ['otro', 'Otro deporte', '🎯', 6.0],
   ];
 
-  window.PROGRAMS = { ABILITIES, BODY, PROGRAMS, GOALS, STRETCHES, ACTIVITIES };
+  window.PROGRAMS = { ABILITIES, BODY, PROGRAMS, GOALS, STRETCHES, ACTIVITIES, COACHES };
 })();

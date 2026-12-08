@@ -80,6 +80,21 @@ Arriba de Progreso hay comentarios automáticos separados en **Logros**, **Por m
 
 Misiones **Fuerza para Correr** y **Motor de Carrera** (4 rondas, 3 veces por semana, 60 s entre rondas) con 8 ejercicios nuevos con peso (mancuerna, garrafa o mochila): sentadilla goblet, zancada atrás, piernas sobre la mancuerna, saltos laterales apoyado en silla, sentadilla split, zancada lateral, rodilla al pecho y pulsos de sentadilla. Están dentro de **Operación Cumbre** (ahora 20 misiones) y en el filtro 🏃 Fuerza para correr.
 
+## Alto rendimiento: medio maratón y maratón
+
+Sección en Misiones con métodos publicados de entrenadores y fondistas de élite (descripciones propias, sin aval de ellos):
+
+- **Umbral Daniels** (intervalos de crucero a ritmo T) e **Intervalos VO₂máx** — Jack Daniels.
+- **Circuito de Cuestas Lydiard** — Arthur Lydiard.
+- **Fartlek Keniano** — escuela keniana.
+- **Umbral Noruego** — umbral controlado (doble umbral).
+- **Bloque Ritmo Maratón** — trabajo específico al estilo de Renato Canova.
+- **Tirada Larga 80/20** (75 min, 1 h 45 y 2 h 30) — entrenamiento polarizado de Stephen Seiler.
+- **Pliometría del Fondista** y **Fuerza de Élite para Fondistas**: saltos pogo, bounding, skipping B, curl nórdico, plancha Copenhague, elevación de sóleo y bajada excéntrica.
+- **Trote Regenerativo**.
+
+Campañas **Medio Maratón** (8 semanas, 32 sesiones) y **Maratón** (12 semanas, 48 sesiones), y filtro 🏅 Alto rendimiento.
+
 ## Tabata: Operación Invierno
 
 Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.

@@ -502,7 +502,7 @@ function soloParaTi() {
   ['r-pilar-hierro', 'r-torre-asalto', 'r-reconocimiento', 'r-forja-base', 'r-contraataque', 'r-hiit'].forEach(add);
   return out;
 }
-const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
+const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['elite', '🏅 Alto rendimiento'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
 function quickList(q) {
   const all = allRoutines(), mins = (r) => routineEstimate(r).total / 60;
   if (q === 'recent') return ['Recientes', [...new Set([...state.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.routineId))].map(findRoutine).filter(Boolean)];
@@ -515,7 +515,7 @@ function quickList(q) {
   if (q.startsWith('goal:')) { const g = PG.GOALS.find((x) => x[0] === q.slice(5)); return [g[1], g[2].map(findRoutine).filter(Boolean)]; }
   if (q === 'foryou') return ['Solo para ti', soloParaTi(), 'Según tu objetivo, tu recuperación y los músculos que menos has trabajado esta semana.'];
   if (q === 'all') return ['Todas las misiones', all];
-  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT' };
+  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT', elite: 'Alto rendimiento' };
   return [names[q] || q, all.filter((r) => (r.tags || []).includes(q))];
 }
 function showQuick(q) {
@@ -531,6 +531,12 @@ function renderEntrenar() {
   view().innerHTML = `
     <div class="row between page-head"><h1>Misiones</h1><span class="streak-fire" title="Días seguidos entrenando">🔥 ${streak()}</span></div>
     <div class="hscroll prog-row">${PG.PROGRAMS.map(programCard).join('')}</div>
+
+    <h2>Alto rendimiento <span class="badge-new">NUEVO</span></h2>
+    <p class="muted small mt0">Medio maratón y maratón con métodos públicos de entrenadores y fondistas de élite, más fuerza y potencia de piernas.</p>
+    <div class="hscroll coach-row">${PG.COACHES.map(([rid, who, what, ic]) => { const r = findRoutine(rid); return r ? `<button class="coach-card" data-action="routine" data-id="${rid}"><span class="coach-ic">${ic}</span><small class="kicker">${esc(who)}</small><b>${esc(r.name)}</b><small>${esc(what)}</small><span class="muted small">${fmtMin(routineEstimate(r).total)}</span></button>` : ''; }).join('')}</div>
+    <div class="row"><button class="btn small" data-action="prog-open" data-id="p-medio">🏅 Plan Medio Maratón</button><button class="btn small" data-action="prog-open" data-id="p-maraton">🏅 Plan Maratón</button></div>
+    <p class="muted small">Inspirado en métodos publicados de esos entrenadores; no están avalados por ellos.</p>
 
     <h2>Habilidades de armadura</h2>
     <div class="hscroll ab-row">${Object.entries(PG.ABILITIES).map(([k, a]) => `<button class="ab-card ab-${k}" data-action="quick" data-q="ab:${k}"><span class="ab-ic">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></button>`).join('')}</div>

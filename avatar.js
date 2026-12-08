@@ -177,6 +177,9 @@
   S.frontKickB = { ...S.frontKickA, k1: [60, 73], f1: [60, 91], k2: [71, 57], f2: [86, 56] };
   S.guard = mk({ h: [60, 18], n: [60, 28], p: [60, 55], e1: [64, 35], w1: [66, 27], e2: [62, 36], w2: [64, 28], k1: [62, 73], f1: [63, 91], k2: [57, 73], f2: [55, 91] });
   S.crunchClapA = mk({ h: [16, 84], n: [25, 87], p: [50, 89], e1: [22, 76], w1: [16, 70], k1: [64, 76], f1: [76, 86], k2: [62, 77], f2: [74, 87] });
+  S.kneelTall = mk({ h: [52, 33], n: [52, 43], p: [50, 69], e1: [56, 55], w1: [60, 50], e2: [54, 56], w2: [58, 51], k1: [46, 90], f1: [28, 90], k2: [44, 90], f2: [26, 90] });
+  S.nordicDown = mk({ h: [78, 58], n: [71, 63], p: [49, 77], e1: [77, 74], w1: [82, 84], e2: [75, 75], w2: [80, 85], k1: [46, 90], f1: [28, 90], k2: [44, 90], f2: [26, 90] });
+  S.bKick = { ...S.kneeA, f1: [86, 50] };
   S.crunchClapB = mk({ h: [32, 64], n: [37, 73], p: [50, 89], e1: [50, 76], w1: [60, 74], k1: [60, 66], f1: [72, 72], k2: [62, 77], f2: [74, 87] });
   S.chairHopB = { ...S.chairHopA, p: [42, 49], k1: [48, 66], f1: [42, 82], k2: [46, 67], f2: [40, 83], n: [64, 44], h: [70, 40] };
 
@@ -219,7 +222,11 @@
     'goblet-squat': ['gobletUp', 'gobletDown', 'db'], 'goblet-pulse': ['gobletDown', 'gobletPulse', 'db'], 'weighted-reverse-lunge': ['wStand', 'wLungeDown', 'db'],
     'weighted-split-squat': ['wLungeUp', 'wLungeDown', 'db'], 'weighted-lateral-lunge': ['wLatUp', 'wLatDown', 'db'], 'weighted-knee-drive': ['wStand', 'kneeDrive', 'db'],
     'leg-over-dumbbell': ['sitLegsA', 'sitLegsB', 'dbfloor'], 'front-kick': ['guard', 'frontKickA', 'guard', 'frontKickB'],
-    'lateral-shuffle': ['skateA', 'sumoUp', 'skateB', 'sumoUp'], 'crunch-clap': ['crunchClapA', 'crunchClapB'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
+    'lateral-shuffle': ['skateA', 'sumoUp', 'skateB', 'sumoUp'], 'crunch-clap': ['crunchClapA', 'crunchClapB'],
+    'tempo-run': ['runA', 'runB', 'trail'], 'interval-10k': ['sprintA', 'sprintB', 'trail'], 'long-run': ['jogA', 'jogB', 'trail'], 'marathon-pace': ['runA', 'runB', 'trail'],
+    'threshold-rep': ['runA', 'runB', 'trail'], 'fartlek-fast': ['sprintA', 'sprintB', 'trail'], 'recovery-run': ['jogA', 'jogB', 'trail'],
+    'pogo-jumps': ['hopLow', 'hop'], 'bounding': ['runA', 'splitAir', 'runB'], 'hill-bounding': ['splitAir', 'sprintA', 'hill'], 'b-skip': ['kneeA', 'bKick', 'stand'],
+    'nordic-curl': ['kneelTall', 'nordicDown'], 'copenhagen-plank': ['sidePlank', 'sidePlank2', 'bench'], 'soleus-raise': ['wallSit', 'wallSit2', 'wall'], 'step-down': ['stepB', 'stepA', 'step'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
   const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor'];
