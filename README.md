@@ -107,6 +107,14 @@ Para quien corre en la mañana y fortalece en la noche: sesiones en casa **sin c
 
 Campañas **Noches de Medio Maratón** (8 semanas) y **Noches de Maratón** (12 semanas), de 3 noches por semana. Desde las 17 h, «Iniciar» y «Continúa tu campaña» priorizan el plan de noche.
 
+## Con tu equipo: rueda abdominal y agarres de flexiones
+
+8 ejercicios con animación: rueda abdominal de rodillas, en diagonal y desde de pie; flexiones con agarres, flexión en pica con agarres, escuadra recogida, L-sit y plancha alta en agarres.
+
+- Misiones nuevas: **Arsenal Táctico: Rueda y Agarres** (general) y **Core de Montaña** (cerro, medio maratón y noche).
+- Ya incluidos en Contraataque, Pilar de Hierro (Operación Cumbre), Fuerza de Élite para Fondistas (Medio Maratón y Maratón), Noche C y Noche D.
+- Filtro 🛞 Con mi equipo.
+
 ## Tabata: Operación Invierno
 
 Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.

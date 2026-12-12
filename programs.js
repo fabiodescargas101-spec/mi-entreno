@@ -114,11 +114,11 @@
 
   // ---------- Objetivos populares ----------
   const GOALS = [
-    ['noche', 'Noche en casa (doble sesión)', ['r-noche-piernas', 'r-noche-isquios', 'r-noche-core', 'r-noche-superior', 'r-noche-recupera']],
-    ['fondo', 'Medio maratón y maratón', ['r-daniels-umbral', 'r-tirada-larga', 'r-fartlek-keniano', 'r-ritmo-maraton', 'r-doble-umbral', 'r-fuerza-fondista', 'r-pliometria-fondo', 'r-intervalos-vo2']],
+    ['noche', 'Noche en casa (doble sesión)', ['r-noche-piernas', 'r-noche-isquios', 'r-noche-core', 'r-core-montana', 'r-noche-superior', 'r-noche-recupera']],
+    ['fondo', 'Medio maratón y maratón', ['r-core-montana', 'r-daniels-umbral', 'r-tirada-larga', 'r-fartlek-keniano', 'r-ritmo-maraton', 'r-doble-umbral', 'r-fuerza-fondista', 'r-pliometria-fondo', 'r-intervalos-vo2']],
     ['quemagrasa', 'Quema grasa', ['r-op-invierno', 'r-fragata-ventisca', 'r-fragata-glaciar', 'r-quemagrasa', 'r-hiit', 'r-circuito-asalto', 'r-sprint-casa', 'r-cardio-suave', 'r-horda', 'r-infierno-tabata', 'r-pulmones-acero']],
-    ['musculo', 'Aumentar músculo', ['r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-superior', 'r-leyenda-spartan', 'r-piramide', 'bf-pecho-3', 'bf-piernas-3']],
-    ['montana', 'Resistencia de montaña', ['r-fuerza-correr', 'r-motor-carrera', 'r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
+    ['musculo', 'Aumentar músculo', ['r-arsenal-rueda', 'r-contraataque', 'r-ascenso-vertical', 'r-pilar-hierro', 'r-superior', 'r-leyenda-spartan', 'r-piramide', 'bf-pecho-3', 'bf-piernas-3']],
+    ['montana', 'Resistencia de montaña', ['r-core-montana', 'r-fuerza-correr', 'r-motor-carrera', 'r-pulmones-acero', 'r-marcha-forzada', 'r-torre-asalto', 'r-sprint-cresta', 'r-descenso', 'r-reconocimiento', 'r-sprint']],
     ['mantener', 'Mantenimiento', ['r-intermedio', 'r-ciudadela', 'r-forja-base', 'r-espalda', 'r-camino-ninja', 'r-estira']],
   ];
   // Métodos de entrenadores y fondistas de élite (descripciones propias; no implican aval de esas personas)

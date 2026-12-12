@@ -177,6 +177,14 @@
   S.frontKickB = { ...S.frontKickA, k1: [60, 73], f1: [60, 91], k2: [71, 57], f2: [86, 56] };
   S.guard = mk({ h: [60, 18], n: [60, 28], p: [60, 55], e1: [64, 35], w1: [66, 27], e2: [62, 36], w2: [64, 28], k1: [62, 73], f1: [63, 91], k2: [57, 73], f2: [55, 91] });
   S.crunchClapA = mk({ h: [16, 84], n: [25, 87], p: [50, 89], e1: [22, 76], w1: [16, 70], k1: [64, 76], f1: [76, 86], k2: [62, 77], f2: [74, 87] });
+  S.wheelIn = mk({ h: [78, 64], n: [70, 66], p: [50, 68], e1: [72, 77], w1: [74, 87], e2: [70, 77], w2: [72, 87], k1: [42, 90], f1: [24, 90], k2: [40, 90], f2: [22, 90] });
+  S.wheelOut = mk({ h: [95, 75], n: [86, 78], p: [60, 82], e1: [96, 83], w1: [104, 87], e2: [94, 83], w2: [102, 87], k1: [42, 90], f1: [24, 90], k2: [40, 90], f2: [22, 90] });
+  S.wheelStandIn = mk({ h: [70, 78], n: [66, 70], p: [50, 50], e1: [68, 79], w1: [70, 87], e2: [66, 79], w2: [68, 87], k1: [44, 70], f1: [38, 91], k2: [42, 70], f2: [36, 91] });
+  S.wheelStandOut = mk({ h: [98, 76], n: [90, 78], p: [62, 82], e1: [100, 83], w1: [108, 87], e2: [98, 83], w2: [106, 87], k1: [48, 86], f1: [32, 90], k2: [46, 86], f2: [30, 90] });
+  S.handlePush = { ...S.pushUp, w1: [87, 85], e1: [87, 74], w2: [85, 85], e2: [85, 74] };
+  S.handleDown = { ...S.pushDown, h: [93, 80], n: [84, 82], w1: [87, 85], e1: [75, 80], w2: [85, 85], e2: [73, 80], p: [58, 86] };
+  S.tuckHold = mk({ h: [48, 54], n: [48, 64], p: [50, 79], e1: [49, 75], w1: [50, 85], e2: [47, 75], w2: [48, 85], k1: [64, 72], f1: [60, 82], k2: [62, 73], f2: [58, 83] });
+  S.tuckHold2 = { ...S.tuckHold, p: [50, 77], k1: [64, 70], f1: [61, 80] };
   S.kneelTall = mk({ h: [52, 33], n: [52, 43], p: [50, 69], e1: [56, 55], w1: [60, 50], e2: [54, 56], w2: [58, 51], k1: [46, 90], f1: [28, 90], k2: [44, 90], f2: [26, 90] });
   S.nordicDown = mk({ h: [78, 58], n: [71, 63], p: [49, 77], e1: [77, 74], w1: [82, 84], e2: [75, 75], w2: [80, 85], k1: [46, 90], f1: [28, 90], k2: [44, 90], f2: [26, 90] });
   S.bKick = { ...S.kneeA, f1: [86, 50] };
@@ -226,10 +234,13 @@
     'tempo-run': ['runA', 'runB', 'trail'], 'interval-10k': ['sprintA', 'sprintB', 'trail'], 'long-run': ['jogA', 'jogB', 'trail'], 'marathon-pace': ['runA', 'runB', 'trail'],
     'threshold-rep': ['runA', 'runB', 'trail'], 'fartlek-fast': ['sprintA', 'sprintB', 'trail'], 'recovery-run': ['jogA', 'jogB', 'trail'],
     'pogo-jumps': ['hopLow', 'hop'], 'bounding': ['runA', 'splitAir', 'runB'], 'hill-bounding': ['splitAir', 'sprintA', 'hill'], 'b-skip': ['kneeA', 'bKick', 'stand'],
-    'nordic-curl': ['kneelTall', 'nordicDown'], 'copenhagen-plank': ['sidePlank', 'sidePlank2', 'bench'], 'soleus-raise': ['wallSit', 'wallSit2', 'wall'], 'step-down': ['stepB', 'stepA', 'step'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
+    'nordic-curl': ['kneelTall', 'nordicDown'],
+    'ab-wheel-kneel': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-oblique': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-standing': ['wheelStandIn', 'wheelStandOut', 'wheel'],
+    'handle-pushup': ['handlePush', 'handleDown', 'handles'], 'handle-tuck-hold': ['tuckHold', 'tuckHold2', 'handlesL'], 'handle-lsit': ['lsit', 'lsit2', 'handlesL'],
+    'handle-pike-pushup': ['pikeUp', 'pikeDown', 'handles'], 'handle-plank': ['handlePush', 'handlePush', 'handles'], 'copenhagen-plank': ['sidePlank', 'sidePlank2', 'bench'], 'soleus-raise': ['wallSit', 'wallSit2', 'wall'], 'step-down': ['stepB', 'stepA', 'step'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
-  const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor'];
+  const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor', 'wheel', 'handles', 'handlesL'];
   const BACK_PROPS = ['hill', 'hilldown', 'trail']; // decorados que van detrás de la figura
 
   // ---------- Clases de avatar ----------
@@ -251,6 +262,9 @@
     chair: '<rect x="30" y="57" width="20" height="5" rx="1.5" class="prop"/><rect x="31" y="62" width="3.5" height="29" class="prop"/><rect x="45.5" y="62" width="3.5" height="29" class="prop"/>',
     chairR: '<rect x="72" y="57" width="22" height="5" rx="1.5" class="prop"/><rect x="90" y="30" width="4" height="61" rx="1.5" class="prop"/><rect x="73" y="62" width="3.5" height="29" class="prop"/>',
     db: '', // la mancuerna se dibuja en las manos (ver figure)
+    wheel: '', // la rueda abdominal se dibuja en las manos (ver figure)
+    handles: '<path d="M80 92 L82 85 H92 L94 92" class="handle"/>',
+    handlesL: '<path d="M43 92 L45 85 H55 L57 92" class="handle"/>',
     dbfloor: '<rect x="84" y="80" width="4" height="12" rx="1" class="prop"/><rect x="83" y="78" width="6" height="4" rx="1" class="dbw"/><rect x="83" y="89" width="6" height="4" rx="1" class="dbw"/>',
     bench: '<rect x="18" y="62" width="24" height="5" rx="1.5" class="prop"/><rect x="19" y="67" width="3.5" height="24" class="prop"/><rect x="37.5" y="67" width="3.5" height="24" class="prop"/>',
     bar: '<rect x="30" y="2" width="62" height="4" rx="2" class="prop"/><rect x="28" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/><rect x="90" y="-12" width="4" height="104" rx="1.5" class="prop" opacity=".55"/>',
@@ -383,6 +397,7 @@
     parts.push(['head']);
     pushSeg(L1.arm); silDetail('1'); armorArm('1'); parts.push(['d', L1.hand]);
     if (props.includes('db')) parts.push(['d', ['w1', 4.6, '#1d1d22']]); // mancuerna / peso al pecho
+    if (props.includes('wheel')) { parts.push(['d', ['w1', 5.2, '#3a3d44']]); parts.push(['d', ['w1', 2.2, '#8a8f99']]); } // rueda abdominal
     // 1.ª pasada: contorno oscuro · 2.ª pasada: color
     const thin = c.sil || c.armor ? 1.5 : 2.4; // contorno blanco fino en las siluetas
     const outline = parts.map(([k, a]) => k === 'l' ? line(a[0], a[1], a[2] + thin, OUT) : k === 'd' ? dot(a[0], a[1] + thin / 2, OUT) : k === 'head' ? dot('h', (c.armor ? 7.9 : 7.3) + thin / 2, OUT) : '').join('');
