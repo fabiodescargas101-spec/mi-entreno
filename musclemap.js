@@ -40,6 +40,17 @@
     'sprint': ['hamstrings', 'glutes', 'quadriceps', 'calves'], 'hill-sprint': ['glutes', 'quadriceps', 'calves', 'hamstrings'], 'power-hike': ['glutes', 'quadriceps', 'calves'],
     'stair-climb': ['quadriceps', 'glutes', 'calves'], 'walk-recovery': ['calves'], 'downhill-run': ['quadriceps', 'calves'], 'a-skip': ['quadriceps', 'calves', 'abdominals'],
     'strides': ['hamstrings', 'quadriceps', 'calves'], 'backpack-hike': ['quadriceps', 'glutes', 'calves', 'lower back'],
+    'goblet-squat': ['quadriceps', 'glutes', 'abdominals'], 'weighted-reverse-lunge': ['glutes', 'quadriceps', 'hamstrings'], 'leg-over-dumbbell': ['abdominals', 'quadriceps'],
+    'chair-hops': ['calves', 'shoulders', 'abdominals'], 'weighted-split-squat': ['quadriceps', 'glutes', 'adductors'], 'weighted-lateral-lunge': ['adductors', 'glutes', 'quadriceps'],
+    'weighted-knee-drive': ['quadriceps', 'abdominals', 'glutes'], 'goblet-pulse': ['quadriceps', 'glutes'],
+    'ab-wheel-kneel': ['abdominals', 'shoulders', 'lats'], 'ab-wheel-oblique': ['abdominals', 'shoulders'], 'ab-wheel-standing': ['abdominals', 'shoulders', 'lats'],
+    'handle-pushup': ['chest', 'triceps', 'shoulders'], 'handle-pike-pushup': ['shoulders', 'triceps'], 'handle-tuck-hold': ['abdominals', 'triceps'], 'handle-lsit': ['abdominals', 'triceps', 'quadriceps'],
+    'handle-plank': ['abdominals', 'shoulders'],
+    'tempo-run': ['quadriceps', 'calves', 'hamstrings'], 'interval-10k': ['hamstrings', 'quadriceps', 'calves'], 'long-run': ['quadriceps', 'calves', 'hamstrings'],
+    'marathon-pace': ['quadriceps', 'calves'], 'threshold-rep': ['quadriceps', 'calves'], 'fartlek-fast': ['hamstrings', 'quadriceps', 'calves'], 'recovery-run': ['calves', 'quadriceps'],
+    'pogo-jumps': ['calves'], 'bounding': ['glutes', 'hamstrings', 'quadriceps'], 'hill-bounding': ['glutes', 'quadriceps', 'calves'], 'b-skip': ['hamstrings', 'quadriceps'],
+    'nordic-curl': ['hamstrings'], 'copenhagen-plank': ['adductors', 'abdominals'], 'soleus-raise': ['calves'], 'step-down': ['quadriceps', 'glutes'],
+    'front-kick': ['quadriceps', 'abdominals', 'glutes'], 'lateral-shuffle': ['abductors', 'quadriceps', 'calves'], 'crunch-clap': ['abdominals'],
   };
   const FROM_GROUP = { Pecho: ['chest'], Espalda: ['middle back', 'lats'], Hombros: ['shoulders'], Brazos: ['triceps', 'biceps'], Abdomen: ['abdominals'], Piernas: ['quadriceps', 'hamstrings'], 'Glúteos': ['glutes'], Cardio: ['quadriceps', 'calves'] };
   const FROM_ES = Object.fromEntries(Object.entries(LABEL).map(([k, v]) => [v, k]));

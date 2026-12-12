@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mi Entreno</title>
   <meta name="description" content="Mi app personal de ejercicios en casa, peso y progreso.">
-  <meta name="theme-color" content="#0a0a0b">
+  <meta name="theme-color" content="#04060c">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +28,14 @@
     <button data-tab="hoy"><span>🏠</span>Base</button>
     <button data-tab="entrenar"><span>⚔️</span>Misiones</button>
     <button data-tab="ejercicios"><span>🎯</span>Arsenal</button>
+    <button data-tab="nutricion"><span>🥗</span>Nutrición</button>
     <button data-tab="progreso"><span>📈</span>Progreso</button>
     <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
   </nav>
 
   <div id="modal" class="modal" role="dialog" aria-modal="true"><div class="sheet" id="modal-body"></div></div>
   <div id="player" class="player"></div>
+  <button id="dot-fab" class="dot-fab" data-action="dot-open" aria-label="Preguntar a Dot"></button>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="exercises.js"></script>
@@ -41,6 +43,9 @@
   <script src="avatar.js"></script>
   <script src="library.js"></script>
   <script src="musclemap.js"></script>
+  <script src="foods.js"></script>
+  <script src="nutricion.js"></script>
+  <script src="dot.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

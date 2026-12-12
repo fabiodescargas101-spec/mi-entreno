@@ -17,9 +17,9 @@ Las calorías se calculan con el método MET: `kcal = MET × 3,5 × peso ÷ 200 
 ## Modo combate
 
 - **Tema** negro, naranja y rojo.
-- **Avatar animado** que hace cada ejercicio. Clases: **Atleta** y **Atleta (ella)** (humanos), **Spartan** (visor dorado), **Gear** (hombreras y pañuelo rojo), **Slayer** (armadura infernal) y **Ninja** (bufanda roja). Se elige en Ajustes.
+- **Avatar animado** que hace cada ejercicio. Clases: **Atleta** y **Atleta (ella)** (humanos), **Sombra** (silueta negra con detalles blancos), y siluetas negras con armadura encima: **Spartan** (verde olivo), **Veterano** (gris con franjas ámbar) (visor dorado), **Gear** (hombreras y pañuelo rojo), **Slayer** (armadura infernal) y **Ninja** (bufanda roja). Se elige en Ajustes.
 - **Nombres de guerra**: misiones como *Sprint Spartan*, *Abs Spartanas*, *Bloqueo de Armadura Spartan*, *Protocolo Slayer*, *Sigilo Ninja*… y ejercicios como *Burpees del Infierno*, *Cobertura de Gears*, *Ascensor Gravitatorio* o *Pica del Clan Hayabusa*. Debajo siempre aparece el nombre real.
-- **XP y rangos**: cada misión da XP (calorías + bonus). Rangos: Recluta → Pelotón Delta · Novato → Soldado de la COG → Paracaidista ODST → Spartan → Spartan Veterano → Slayer → Maestro Ninja del Dragón → Leyenda.
+- **XP y rangos**: cada misión da XP (calorías + 25, y +25 si la completas). 22 rangos: Recluta (0) → Soldado (300) → Cabo (800) → Sargento (1.500) → Suboficial (2.500) → Capitán (4.000) → Mayor (6.000) → Teniente Coronel (8.500) → Comandante (11.500) → Coronel (15.000) → General de Brigada (19.500) → General (25.000) → Mariscal de Campo (32.000) → Héroe (40.000) → Leyenda (50.000) → Mítico (62.000) → Noble (76.000) → Eclipse (92.000) → Nova (110.000) → Precursor (132.000) → Reclamador (158.000) → Heredero (190.000 XP). En la Base se ve el siguiente rango; tocándolo aparece la lista completa.
 
 Los avatares son dibujos propios hechos en SVG (`avatar.js`). Los nombres y rangos son guiños para uso personal; no incluyen arte ni contenido de esos juegos.
 
@@ -57,11 +57,105 @@ En **Arsenal → Biblioteca libre** hay más de 800 ejercicios gratuitos con fot
 - La lista y las fotos se descargan de GitHub la primera vez y se guardan para usarlas sin conexión.
 - Los ejercicios que añades se guardan en tu Drive junto con el resto de tus datos.
 
+## App para Android (APK)
+
+`MiEntreno.apk` es la misma app dentro de una aplicación de Android. Ventajas frente a instalarla desde el navegador:
+
+- **Tus datos no se borran** aunque el navegador limpie sus datos. Se guardan dentro de la app y, además, se copian solos en **Descargas/mi-entreno-respaldo.json** cada vez que cambias algo.
+- El botón **atrás** navega dentro de la app, la **voz** usa el lector del teléfono y la pantalla no se apaga durante un entreno.
+
+**Instalar o actualizar:** abre en el móvil `https://TU-USUARIO.github.io/mi-entreno/MiEntreno.apk`, descárgala y ábrela (Android pedirá permitir instalar apps de esa fuente). Para actualizar, instala la nueva encima: se conservan los datos.
+
+**Pasar tus datos de la versión web a la APK:** en la web, Ajustes → Descargar archivo; en la APK, Ajustes → Importar archivo.
+
+Google no permite iniciar sesión en Drive dentro de una app así, por eso la APK usa el respaldo en Descargas. Si quieres una copia en la nube, sube ese archivo a tu Drive.
+
+**Construirla:** `MIENTRENO_KEY_PASS=… android/build.sh` (Ubuntu: `sudo apt-get install aapt apksigner android-sdk-platform-23 dalvik-exchange zipalign default-jdk`). Sube `versionCode` y `versionName` en `android/AndroidManifest.xml` en cada versión. La clave de firma (`android/mientreno.keystore`) **no está en el repositorio** porque es público: guárdala en un lugar privado (por ejemplo tu Drive) y cópiala a `android/` para construir. Si se pierde, la siguiente APK no se podrá instalar encima y habría que desinstalar, así que antes exporta tus datos.
+
+## Informe de la misión (Progreso)
+
+Arriba de Progreso hay comentarios automáticos separados en **Logros**, **Por mejorar** y **Sin cambios o pendiente**: peso de esta semana contra la anterior, avance hacia la meta, entrenos y puntos cardio de la semana, campaña, cintura y % de grasa, calorías y proteína de los días registrados, pasos, sueño y músculos que no trabajaste.
+
+## Fuerza para correr
+
+Misiones **Fuerza para Correr** y **Motor de Carrera** (4 rondas, 3 veces por semana, 60 s entre rondas) con 8 ejercicios nuevos con peso (mancuerna, garrafa o mochila): sentadilla goblet, zancada atrás, piernas sobre la mancuerna, saltos laterales apoyado en silla, sentadilla split, zancada lateral, rodilla al pecho y pulsos de sentadilla. Están dentro de **Operación Cumbre** (ahora 20 misiones) y en el filtro 🏃 Fuerza para correr.
+
+## Alto rendimiento: medio maratón y maratón
+
+Sección en Misiones con métodos publicados de entrenadores y fondistas de élite (descripciones propias, sin aval de ellos):
+
+- **Umbral Daniels** (intervalos de crucero a ritmo T) e **Intervalos VO₂máx** — Jack Daniels.
+- **Circuito de Cuestas Lydiard** — Arthur Lydiard.
+- **Fartlek Keniano** — escuela keniana.
+- **Umbral Noruego** — umbral controlado (doble umbral).
+- **Bloque Ritmo Maratón** — trabajo específico al estilo de Renato Canova.
+- **Tirada Larga 80/20** (75 min, 1 h 45 y 2 h 30) — entrenamiento polarizado de Stephen Seiler.
+- **Pliometría del Fondista** y **Fuerza de Élite para Fondistas**: saltos pogo, bounding, skipping B, curl nórdico, plancha Copenhague, elevación de sóleo y bajada excéntrica.
+- **Trote Regenerativo**.
+
+Campañas **Medio Maratón** (8 semanas, 32 sesiones) y **Maratón** (12 semanas, 48 sesiones), y filtro 🏅 Alto rendimiento.
+
+## Noche en casa (doble sesión)
+
+Para quien corre en la mañana y fortalece en la noche: sesiones en casa **sin correr ni saltar** (silenciosas), de 9 a 33 minutos.
+
+- **Noche A · Piernas de Fondista** (después de un rodaje suave): sóleo, una pierna, bajada excéntrica, Copenhague, glúteo medio y gemelo.
+- **Noche B · Isquios y Cadera** (después de umbral, intervalos o cuestas): curl nórdico, puente a una pierna, búlgara, sentadilla en pared, perro de caza.
+- **Noche C · Core del Corredor**: bicho muerto, plancha lateral, canoa, toques de hombro, superman.
+- **Noche D · Brazos y Postura**: flexiones, remo invertido, fondos, ángel inverso, plancha.
+- **Noche E · Recuperación y Movilidad** (después de la tirada larga).
+
+Campañas **Noches de Medio Maratón** (8 semanas) y **Noches de Maratón** (12 semanas), de 3 noches por semana. Desde las 17 h, «Iniciar» y «Continúa tu campaña» priorizan el plan de noche.
+
+## Con tu equipo: rueda abdominal y agarres de flexiones
+
+8 ejercicios con animación: rueda abdominal de rodillas, en diagonal y desde de pie; flexiones con agarres, flexión en pica con agarres, escuadra recogida, L-sit y plancha alta en agarres.
+
+- Misiones nuevas: **Arsenal Táctico: Rueda y Agarres** (general) y **Core de Montaña** (cerro, medio maratón y noche).
+- Ya incluidos en Contraataque, Pilar de Hierro (Operación Cumbre), Fuerza de Élite para Fondistas (Medio Maratón y Maratón), Noche C y Noche D.
+- Filtro 🛞 Con mi equipo.
+
+## Tabata: Operación Invierno
+
+Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.
+
+- **Operación Invierno**: 3 minutos, una vuelta.
+- **Fragata Ventisca**: 2 vueltas con calentamiento (~11 min).
+- **Fragata Glaciar**: 4 vueltas con 1 min entre ellas (~21 min).
+
+Están en el filtro ⏱️ Tabata HIIT y en el objetivo Quema grasa.
+
+## Colores
+
+En Ajustes → Colores eliges **🌌 Nebulosa** (fondo espacial turquesa, azul, verde y rosa, por defecto) o **🔥 Combate** (negro, naranja y rojo).
+
+## Nutrición
+
+- **Contador del día**: calorías que te quedan según tu gasto estimado y tu objetivo, y barras de proteína, carbohidratos y grasa.
+- **Comidas**: desayuno, comida, cena y colaciones. Toca un alimento para cambiar la cantidad; ✕ para quitarlo.
+- **Base de alimentos latinoamericanos** (`foods.js`): unos 330 alimentos y platillos de México, Chiapas (con Comitán: pan compuesto, chalupas, tamales, comiteco…) y Latinoamérica (tacos, tortillas, tamales, caldos, guisados, chilaquiles, pozole, pupusas, arepas, gallo pinto, frutas, bebidas, pan dulce…) con valores aproximados por porción. Cantidad en porciones o en gramos.
+- **Código de barras**: toma foto del código y se buscan los datos de la etiqueta en [Open Food Facts](https://world.openfoodfacts.org) (base libre, ODbL). También puedes buscar productos por nombre.
+- **Foto del plato**: con una clave gratuita de Google Gemini (aistudio.google.com/apikey, se guarda solo en tu teléfono), la IA identifica los alimentos y estima porción y calorías. Revisas y corriges antes de añadir.
+- **Alimentos propios**: crea los tuyos con los datos de la etiqueta.
+
+## Dot: IA de apoyo
+
+Botón flotante con una sonda observadora (dibujo propio) en todas las pantallas. Dot responde dudas de nutrición, hidratación, sueño y entrenamiento usando tus datos del día (calorías y proteína que llevas y te faltan, si entrenaste, tu meta y tu campaña).
+
+- Piensa con **Google Gemini** usando la misma clave gratuita de la foto del plato (Nutrición › ⚙). Tus preguntas y datos del día se envían a Google.
+- Sin clave o sin internet responde las dudas comunes con respuestas guardadas: proteína en la noche, arroz o carbohidratos de noche, cuánta agua tomar y cómo vas hoy.
+- La conversación se guarda solo en el teléfono (no en Drive). 🔊 lee la respuesta en voz alta.
+- Orienta, no sustituye a un nutriólogo o médico.
+
+## Más ejercicios: wger
+
+En **Arsenal → Biblioteca** puedes elegir la fuente **wger**: cientos de ejercicios de la base libre [wger](https://wger.de) (CC BY-SA 4.0) con nombres e instrucciones en español. Se descargan al abrirla y se añaden a tu arsenal igual que los de Free Exercise DB.
+
 ## Base: tu día de un vistazo
 
 - **Cardio semanal**: anillo con puntos (1 por minuto moderado, 2 por minuto intenso). Meta por defecto 150 (recomendación de la OMS).
 - **Pasos, Recuperación y Sueño**: pasos y sueño los anotas tú. La recuperación se estima con la carga de tus entrenos de las últimas 72 h y las horas que dormiste.
-- **＋ Registrar**: actividad (subir el cerro, correr, bici… con minutos, distancia y desnivel), medidas y grasa, comida, hidratación, sueño, pasos y peso.
+- **＋ Registrar**: actividad con los datos de tu reloj o app (tipo, fecha y hora, duración, distancia, desnivel, calorías, pulso medio y máximo, notas; calcula ritmo, velocidad y puntos cardio; se edita tocándola en el historial de Progreso), medidas y grasa, comida, hidratación, sueño, pasos y peso.
 - **🏃 Iniciar**: continúa tu campaña o repite tu última misión. **✎** cambia tus metas.
 
 ## Calorías gastadas (estimado)

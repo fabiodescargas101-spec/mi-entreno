@@ -51,13 +51,15 @@ const defaults = () => ({
   programs: {},        // progreso de campañas: { [id]: { day, log: [{ day, date }], last } }
   measures: [],        // { date, neck?, chest?, arm?, waist?, hip?, thigh?, calf?, fat? }
   days: {},            // registro diario: { [AAAA-MM-DD]: { steps?, sleep?, water?, kcalIn? } }
-  settings: { sound: true, voice: true },
+  food: {},            // comidas: { [AAAA-MM-DD]: [{ id, meal, fid, name, portion, qty, unit, g, kcal, p, c, f, src }] }
+  customFoods: [],     // alimentos propios y productos guardados de Open Food Facts
+  settings: { sound: true, voice: true, theme: 'nebula', voiceRate: 0.85, voicePitch: 1 },
 });
 const normalize = (s) => {
   const d = defaults();
   return { ...d, ...s, profile: { ...d.profile, ...(s.profile || {}) }, settings: { ...d.settings, ...(s.settings || {}) },
     weights: s.weights || [], sessions: s.sessions || [], customRoutines: s.customRoutines || [], libExercises: s.libExercises || [],
-    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {} };
+    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {}, food: s.food || {}, customFoods: s.customFoods || [] };
 };
 function loadState() {
   try {
@@ -70,7 +72,39 @@ function loadSync() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) ||
 let state = loadState();
 let sync = loadSync(); // { clientId, connected, fileId, lastSyncedAt, lastSyncTime, token, tokenExp } — solo de este dispositivo
 const saveSync = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} };
-function persist() { registerLib(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('No se pudo guardar en el dispositivo'); } }
+function persist() { registerLib(); const json = JSON.stringify(state); try { localStorage.setItem(KEY, json); } catch (e) { toast('No se pudo guardar en el dispositivo'); } Backup.schedule(json); }
+
+// ============ Copias de seguridad automáticas ============
+// 1) Segunda copia en IndexedDB (si el navegador borra localStorage, se recupera de aquí).
+// 2) En la app Android (APK): respaldo automático en Descargas/mi-entreno-respaldo.json.
+// 3) Se pide al navegador almacenamiento persistente para que no borre los datos por falta de espacio.
+const NATIVE = window.AndroidApp || null;
+const Backup = {
+  timer: null, last: null,
+  db() {
+    if (this._db) return this._db;
+    this._db = new Promise((res, rej) => { try { const r = indexedDB.open('mi-entreno', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+    return this._db;
+  },
+  async idbPut(json) { try { const db = await this.db(); db.transaction('kv', 'readwrite').objectStore('kv').put(json, 'state'); } catch (e) {} },
+  async idbGet() { try { const db = await this.db(); return await new Promise((res) => { const r = db.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch (e) { return null; } },
+  schedule(json) {
+    this.last = json; clearTimeout(this.timer);
+    this.idbPut(json); // la copia local es inmediata; el archivo en Descargas se escribe con una pausa
+    this.timer = setTimeout(() => this.flush(), 1500);
+  },
+  flush() { clearTimeout(this.timer); if (this.last && NATIVE && NATIVE.backup) try { NATIVE.backup(this.last); } catch (e) {} this.last = null; },
+  async restoreIfEmpty() { // al abrir: si localStorage quedó vacío pero hay copia, la recupera
+    if (localStorage.getItem(KEY)) return false;
+    let json = await this.idbGet();
+    if (!json && NATIVE && NATIVE.readBackup) try { json = NATIVE.readBackup(); } catch (e) {}
+    if (!json) return false;
+    try { const s = JSON.parse(json); if (!s.version) return false; state = normalize(s); localStorage.setItem(KEY, json); render(); toast('Datos recuperados de la copia de seguridad'); return true; } catch (e) { return false; }
+  },
+};
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+addEventListener('pagehide', () => Backup.flush());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Backup.flush(); });
 function save() { state.updatedAt = Date.now(); persist(); Drive.schedulePush(); }
 
 // ============ Cálculos ============
@@ -176,7 +210,7 @@ function dayCalories(day = todayStr()) {
   const ex = sessionsOn(day).reduce((a, s) => a + Math.max(0, s.kcal - kcalFor(1, s.durationSec, kg)), 0); // neto: sin lo que gastarías en reposo
   const factor = toNum(state.profile.activity) || 1.375;
   const neat = log.steps ? bmr * 0.15 + log.steps * 0.00057 * kg : bmr * (factor - 1);
-  return { bmr, neat, neatLabel: log.steps ? `${num(log.steps, 0)} pasos` : 'según tu nivel de actividad', ex, total: bmr + neat + ex, eaten: log.kcalIn || 0 };
+  return { bmr, neat, neatLabel: log.steps ? `${num(log.steps, 0)} pasos` : 'según tu nivel de actividad', ex, total: bmr + neat + ex, eaten: eatenOn(day) };
 }
 function intakeTarget() { // kcal que conviene comer al día para tu objetivo
   if (!bmrNow()) return null;
@@ -216,7 +250,11 @@ const fatLabel = (f, sx) => { const t = sx === 'm' ? [21, 25, 32] : [14, 18, 25]
 // ---------- Campañas ----------
 const progState = (pid) => state.programs[pid] || { day: 0, log: [] };
 const findProg = (pid) => PG.PROGRAMS.find((p) => p.id === pid);
-const activeProg = () => PG.PROGRAMS.map((p) => ({ p, st: progState(p.id) })).filter(({ p, st }) => st.day > 0 && st.day < p.days.length).sort((a, b) => (b.st.last || 0) - (a.st.last || 0))[0];
+const activeProg = () => { // de noche (desde las 17 h) prioriza el plan de noche; de día, el de correr
+  const night = new Date().getHours() >= 17;
+  return PG.PROGRAMS.map((p) => ({ p, st: progState(p.id) })).filter(({ p, st }) => st.day > 0 && st.day < p.days.length)
+    .sort((a, b) => ((!!b.p.night === night) - (!!a.p.night === night)) || (b.st.last || 0) - (a.st.last || 0))[0];
+};
 
 // ============ UI general ============
 let tab = 'hoy';
@@ -225,14 +263,20 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
-function openModal(html) { modalBack = null; curView = null; $('#modal-body').innerHTML = html; $('#modal').classList.add('open'); $('#modal').scrollTop = 0; $('#modal-body').scrollTop = 0; }
+function openModal(html) { $('#modal').classList.remove('dot-mode'); modalBack = null; curView = null; $('#modal-body').innerHTML = html; $('#modal').classList.add('open'); $('#modal').scrollTop = 0; $('#modal-body').scrollTop = 0; }
 function closeModal() { modalBack = null; curView = null; $('#modal').classList.remove('open'); }
 function go(t) { tab = t; closeModal(); render(); window.scrollTo(0, 0); }
 
+function applyTheme() {
+  const t = state.settings.theme === 'combate' ? 'combate' : 'nebula';
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'nebula' ? '#04060c' : '#0a0a0b';
+}
 function render() {
+  applyTheme();
   const bb = $('#back-btn'); if (bb) bb.hidden = tab === 'hoy' && !(tab === 'ejercicios' && exMode !== 'mine');
   document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  ({ hoy: renderHoy, entrenar: renderEntrenar, ejercicios: renderEjercicios, progreso: renderProgreso, ajustes: renderAjustes })[tab]();
+  ({ hoy: renderHoy, entrenar: renderEntrenar, ejercicios: renderEjercicios, nutricion: renderNutricion, progreso: renderProgreso, ajustes: renderAjustes })[tab]();
   Drive.renderChip();
 }
 
@@ -276,7 +320,7 @@ function caloriesCardHtml(compact) {
   const c = dayCalories(), t = intakeTarget();
   if (!c) return `<div class="card"><h3>🔥 Calorías de hoy</h3><p class="muted">Completa altura, año de nacimiento y sexo en Ajustes y registra tu peso para estimar cuánto gastas al día.</p><button class="btn ghost small" data-action="tab" data-tab="ajustes">Completar perfil</button></div>`;
   const bal = c.eaten ? c.eaten - c.total : null;
-  return `<div class="card kcal-card"><div class="row between"><h3>🔥 Calorías de hoy</h3><button class="btn small ghost" data-action="log" data-k="food">+ Comida</button></div>
+  return `<div class="card kcal-card"><div class="row between"><h3>🔥 Calorías de hoy</h3><button class="btn small ghost" data-action="tab" data-tab="nutricion">🍽️ Nutrición</button></div>
     <div class="kcal-split"><div><small class="muted">Gastadas (estimado)</small><b class="big-k">${num(c.total, 0)}</b><small>kcal</small></div><div><small class="muted">Comidas</small><b class="big-k">${c.eaten ? num(c.eaten, 0) : '—'}</b><small>${t ? `meta ${num(t.target, 0)}` : 'kcal'}</small></div></div>
     <div class="kbar"><span class="k-bmr" style="flex:${c.bmr.toFixed(0)}"></span><span class="k-neat" style="flex:${c.neat.toFixed(0)}"></span><span class="k-ex" style="flex:${Math.max(1, c.ex).toFixed(0)}"></span></div>
     <div class="klegend small"><span><i class="k-bmr"></i>Basal ${num(c.bmr, 0)}</span><span><i class="k-neat"></i>Día a día ${num(c.neat, 0)}</span><span><i class="k-ex"></i>Entrenos ${num(c.ex, 0)}</span></div>
@@ -298,9 +342,10 @@ function renderHoy() {
       <div class="hero-info">
         <small class="kicker">${A.pick(A.LINES.hello)}</small>
         <h1 class="callsign">${esc(name)}</h1>
-        <div class="rank">${rk.icon} ${esc(rk.name)}</div>
+        <button class="rank rank-btn" data-action="ranks">${rk.icon} ${esc(rk.name)} <span class="muted small">›</span></button>
         <div class="xpbar"><span style="width:${rk.pct.toFixed(1)}%"></span></div>
-        <small class="muted">${num(xp, 0)} XP${rk.next ? ` · ${num(rk.toNext, 0)} para <b>${esc(rk.next.name)}</b>` : ' · rango máximo'}</small>
+        <small class="muted">${num(xp, 0)} XP${rk.next ? ` · faltan ${num(rk.toNext, 0)} XP` : ' · rango máximo'}</small>
+        ${rk.next ? `<button class="next-rank" data-action="ranks">Siguiente rango: <b>${rk.next.icon} ${esc(rk.next.name)}</b></button>` : '<div class="next-rank">♾️ Rango máximo alcanzado</div>'}
       </div>
     </div>
     <div class="dash">
@@ -333,7 +378,7 @@ const LOG_FIELDS = {
   steps: ['Pasos de hoy', 'steps', 'pasos', 'Míralos en el contador de pasos de tu móvil o reloj y anótalos aquí.', [1000, 2000]],
   sleep: ['Horas de sueño de anoche', 'sleep', 'horas', 'Dormir 7–9 h mejora la recuperación entre misiones.', [0.5, 1]],
   water: ['Agua de hoy', 'water', 'ml', 'Recomendado: unos 35 ml por kg de peso, más si entrenas o subes el cerro.', [250, 500]],
-  food: ['Calorías comidas hoy', 'kcalIn', 'kcal', 'Total aproximado del día. Usa los botones para ir sumando lo que comes.', [100, 300, 500]],
+  quick: ['Calorías rápidas (sin detalle)', 'kcalIn', 'kcal', 'Para cuando no quieres registrar cada alimento. Se suma a lo que anotes en Nutrición.', [100, 300, 500]],
 };
 const logNum = (v, k) => toNum(k === 'sleep' ? v : String(v).replace(/[.\s]/g, '').replace(',', '.')); // 10.000 pasos → 10000
 function logMenu() {
@@ -344,6 +389,7 @@ function logModal(k) {
   if (k === 'weight') return weightModal();
   if (k === 'measures') return measureModal();
   if (k === 'activity') return activityModal();
+  if (k === 'food') return go('nutricion');
   const [title, key, unit, help, adds] = LOG_FIELDS[k];
   const v = dayLog()[key];
   openModal(`<h2>${title}</h2>
@@ -353,15 +399,45 @@ function logModal(k) {
     <div class="row"><button class="btn" data-action="save-log" data-k="${k}">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>`);
   setTimeout(() => $('#log-v')?.focus(), 50);
 }
-function activityModal() {
-  openModal(`<h2>Registrar actividad</h2>
-    <p class="muted small">Para lo que haces fuera de la app: subir el cerro, correr, bici, fútbol…</p>
-    <label>Tipo<select id="a-type">${PG.ACTIVITIES.map(([id, n, ic]) => `<option value="${id}">${ic} ${n}</option>`).join('')}</select></label>
-    <div class="row"><label>Minutos<input id="a-min" type="number" inputmode="numeric" min="1" max="1000" placeholder="60"></label><label>Fecha<input id="a-date" type="date" value="${todayStr()}" max="${todayStr()}"></label></div>
-    <div class="row"><label>Distancia (km, opcional)<input id="a-km" type="text" inputmode="decimal" placeholder="—"></label><label>Desnivel + (m, opcional)<input id="a-gain" type="number" inputmode="numeric" placeholder="—"></label></div>
-    <label>Esfuerzo<select id="a-eff"><option value="0.85">Suave</option><option value="1" selected>Normal</option><option value="1.2">Duro</option></select></label>
-    <p class="muted small">Calorías = MET × peso × tiempo, más el trabajo de subir tu peso por el desnivel. Suma XP, puntos cardio y calorías del día.</p>
-    <div class="row"><button class="btn" data-action="save-activity">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>`);
+let actEdit = null; // id de la actividad que se edita
+function activityModal(id) {
+  const old = id ? state.sessions.find((x) => x.id === id) : null; actEdit = old ? id : null;
+  const A0 = (old && old.activity) || {}, start = old ? new Date(old.date) : null;
+  const min = old ? Math.round(old.durationSec / 60) : '';
+  const v = (x) => (x == null || x === '' ? '' : String(x).replace('.', ','));
+  openModal(`<h2>${old ? 'Editar actividad' : 'Registrar actividad'}</h2>
+    <p class="muted small">Copia los datos de tu reloj o app (Amazfit, Strava, Google Fit…). Solo los minutos son obligatorios.</p>
+    <label>Tipo<select id="a-type">${PG.ACTIVITIES.map(([aid, n, ic]) => `<option value="${aid}" ${A0.type === aid ? 'selected' : ''}>${ic} ${n}</option>`).join('')}</select></label>
+    <div class="row"><label>Fecha<input id="a-date" type="date" value="${start ? todayStr(start) : todayStr()}" max="${todayStr()}"></label><label>Hora de inicio<input id="a-time" type="time" value="${start ? start.toTimeString().slice(0, 5) : ''}"></label></div>
+    <div class="row"><label>Duración (horas)<input id="a-h" type="number" inputmode="numeric" min="0" max="24" value="${min ? Math.floor(min / 60) || '' : ''}" placeholder="0"></label><label>y minutos<input id="a-min" type="number" inputmode="numeric" min="0" max="999" value="${min ? min % 60 : ''}" placeholder="45"></label></div>
+    <div class="row"><label>Distancia (km)<input id="a-km" type="text" inputmode="decimal" value="${v(A0.km)}" placeholder="—"></label><label>Desnivel + (m)<input id="a-gain" type="number" inputmode="numeric" value="${v(A0.gain)}" placeholder="—"></label></div>
+    <div class="row"><label>Calorías del reloj<input id="a-kcal" type="number" inputmode="numeric" value="${A0.watchKcal || ''}" placeholder="auto"></label><label>Pulso medio (lpm)<input id="a-hr" type="number" inputmode="numeric" value="${A0.hr || ''}" placeholder="—"></label></div>
+    <div class="row"><label>Pulso máximo<input id="a-hrmax" type="number" inputmode="numeric" value="${A0.hrMax || ''}" placeholder="—"></label><label>Esfuerzo<select id="a-eff">${[['0.85', 'Suave'], ['1', 'Normal'], ['1.2', 'Duro']].map(([k, l]) => `<option value="${k}" ${String(A0.eff || 1) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <label>Notas (opcional)<input id="a-note" value="${esc(A0.note || '')}" placeholder="Ruta, cómo te sentiste…"></label>
+    <div class="q-prev" id="a-prev"></div>
+    <p class="muted small">Si pones las calorías del reloj se usan esas; si no, se estiman con MET × peso × tiempo más el trabajo de subir el desnivel. Con el pulso medio calculo si fue esfuerzo moderado o intenso (puntos cardio).</p>
+    <div class="row"><button class="btn" data-action="save-activity">Guardar</button><button class="btn ghost" data-action="close">Cancelar</button></div>
+    ${old ? `<button class="btn ghost danger block" data-action="del-session" data-id="${old.id}">Borrar actividad</button>` : ''}`);
+  activityPreview();
+}
+function activityInputs() {
+  const a = ACT[$('#a-type').value], h = toNum($('#a-h').value) || 0, m = toNum($('#a-min').value) || 0, min = h * 60 + m;
+  const km = toNum($('#a-km').value), gain = toNum($('#a-gain').value), eff = toNum($('#a-eff').value) || 1, wk = toNum($('#a-kcal').value), hr = toNum($('#a-hr').value), hrMax = toNum($('#a-hrmax').value);
+  const kg = currentWeight(), y = toNum(state.profile.birthYear), maxHr = y ? 220 - (new Date().getFullYear() - y) : 190;
+  let met = a.met * eff;
+  if (hr) { const pct = hr / maxHr; met = pct >= 0.77 ? Math.max(met, 7) : pct >= 0.64 ? clamp(met, 3.5, 6.9) : Math.min(met, 3.4); }
+  const est = Math.round(kcalFor(met, min * 60, kg) + (gain ? kg * gain * 0.0094 : 0)); // subir tu peso: rendimiento muscular ~25 %
+  const kcal = wk || est;
+  if (wk && min) met = clamp(wk / (3.5 * kg / 200 * min), 2, 16); // intensidad real según las calorías del reloj
+  return { a, min, km, gain, eff, wk, hr, hrMax, kcal, est, met, maxHr };
+}
+function activityPreview() {
+  const el = $('#a-prev'); if (!el) return;
+  const x = activityInputs(); if (!x.min) { el.innerHTML = ''; return; }
+  const pace = x.km ? x.min / x.km : null;
+  const zone = x.hr ? (x.hr / x.maxHr >= 0.77 ? 'intenso' : x.hr / x.maxHr >= 0.64 ? 'moderado' : 'suave') : x.met >= 6 ? 'intenso' : x.met >= 3 ? 'moderado' : 'suave';
+  el.innerHTML = `<div class="stats">${stat(num(x.kcal, 0), x.wk ? 'kcal (reloj)' : 'kcal (estimado)')}${pace ? stat(`${Math.floor(pace)}:${String(Math.round(pace % 1 * 60)).padStart(2, '0')}`, 'min/km') : ''}${x.km ? stat(num(x.km / (x.min / 60), 1), 'km/h') : ''}${stat('+' + num(ptsFor(x.met, x.min * 60), 0), 'pts cardio')}</div>
+    <p class="muted small center">Esfuerzo ${zone}${x.hr ? ` (${num(x.hr / x.maxHr * 100, 0)} % de tu pulso máximo estimado, ${x.maxHr} lpm)` : ''}${x.wk && x.est ? ` · mi estimación serían ${num(x.est, 0)} kcal` : ''}</p>`;
 }
 function measureModal() {
   const last = sortedMeasures().slice(-1)[0] || {};
@@ -431,7 +507,7 @@ function soloParaTi() {
   ['r-pilar-hierro', 'r-torre-asalto', 'r-reconocimiento', 'r-forja-base', 'r-contraataque', 'r-hiit'].forEach(add);
   return out;
 }
-const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
+const QUICK = [['recent', '🕘 Reciente'], ['short', '◔ 7–15 min'], ['long', '◕ Más de 15 min'], ['quemagrasa', '🔥 Quema grasa'], ['calistenia', '🤸 Calistenia'], ['trail', '⛰️ Trail y carrera'], ['correr', '🏃 Fuerza para correr'], ['tabata', '⏱️ Tabata HIIT'], ['elite', '🏅 Alto rendimiento'], ['noche', '🌙 Noche en casa'], ['equipo', '🛞 Con mi equipo'], ['estirar', '🧘 Estirar'], ['lvl2', '⚡⚡ Heroico'], ['lvl3', '⚡⚡⚡ Legendario'], ['home', '🏠 En casa'], ['outdoor', '🌲 Al aire libre']];
 function quickList(q) {
   const all = allRoutines(), mins = (r) => routineEstimate(r).total / 60;
   if (q === 'recent') return ['Recientes', [...new Set([...state.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.routineId))].map(findRoutine).filter(Boolean)];
@@ -444,7 +520,7 @@ function quickList(q) {
   if (q.startsWith('goal:')) { const g = PG.GOALS.find((x) => x[0] === q.slice(5)); return [g[1], g[2].map(findRoutine).filter(Boolean)]; }
   if (q === 'foryou') return ['Solo para ti', soloParaTi(), 'Según tu objetivo, tu recuperación y los músculos que menos has trabajado esta semana.'];
   if (q === 'all') return ['Todas las misiones', all];
-  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta' };
+  const names = { quemagrasa: 'Quema grasa', calistenia: 'Calistenia', trail: 'Trail y carrera', estirar: 'Estira y calienta', correr: 'Fuerza para correr', tabata: 'Tabata HIIT', elite: 'Alto rendimiento', noche: 'Noche en casa (doble sesión)', equipo: 'Con mi equipo (rueda y agarres)' };
   return [names[q] || q, all.filter((r) => (r.tags || []).includes(q))];
 }
 function showQuick(q) {
@@ -460,6 +536,18 @@ function renderEntrenar() {
   view().innerHTML = `
     <div class="row between page-head"><h1>Misiones</h1><span class="streak-fire" title="Días seguidos entrenando">🔥 ${streak()}</span></div>
     <div class="hscroll prog-row">${PG.PROGRAMS.map(programCard).join('')}</div>
+
+    <h2>Alto rendimiento <span class="badge-new">NUEVO</span></h2>
+    <p class="muted small mt0">Medio maratón y maratón con métodos públicos de entrenadores y fondistas de élite, más fuerza y potencia de piernas.</p>
+    <div class="hscroll coach-row">${PG.COACHES.map(([rid, who, what, ic]) => { const r = findRoutine(rid); return r ? `<button class="coach-card" data-action="routine" data-id="${rid}"><span class="coach-ic">${ic}</span><small class="kicker">${esc(who)}</small><b>${esc(r.name)}</b><small>${esc(what)}</small><span class="muted small">${fmtMin(routineEstimate(r).total)}</span></button>` : ''; }).join('')}</div>
+    <div class="row"><button class="btn small" data-action="prog-open" data-id="p-medio">🏅 Plan Medio Maratón</button><button class="btn small" data-action="prog-open" data-id="p-maraton">🏅 Plan Maratón</button></div>
+    <p class="muted small">Inspirado en métodos publicados de esos entrenadores; no están avalados por ellos.</p>
+
+    <h2>🌙 Noche en casa <span class="badge-new">DOBLE SESIÓN</span></h2>
+    <p class="muted small mt0">¿Corriste en la mañana? En la noche, fortalecimiento en casa sin correr ni saltar (silencioso), 20–35 minutos.</p>
+    <div class="m-list">${['r-noche-piernas', 'r-noche-isquios', 'r-noche-core', 'r-noche-superior', 'r-noche-recupera'].map(findRoutine).map(mRow).join('')}</div>
+    <div class="row"><button class="btn small" data-action="prog-open" data-id="p-noches-medio">🌙 Noches Medio Maratón</button><button class="btn small" data-action="prog-open" data-id="p-noches-maraton">🌙 Noches Maratón</button></div>
+    <p class="muted small">Guía rápida: rodaje suave → Noche A o C · umbral, intervalos o cuestas → Noche B · tirada larga → Noche E · descanso de correr → Noche D.</p>
 
     <h2>Habilidades de armadura</h2>
     <div class="hscroll ab-row">${Object.entries(PG.ABILITIES).map(([k, a]) => `<button class="ab-card ab-${k}" data-action="quick" data-q="ab:${k}"><span class="ab-ic">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></button>`).join('')}</div>
@@ -708,18 +796,22 @@ function muscleHeat(sessions) {
 const heatTop = (h) => Object.entries(h).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => MM.LABEL[k]).join(', ');
 
 // ---------- BIBLIOTECA LIBRE ----------
-let libEquip = 'home', libGroup = '', libQuery = '', libShown = 40, libData = null, libMuscle = '';
-const libById = (id) => EX[id] || libData?.find((x) => x.ex.id === id)?.ex;
+let libEquip = 'home', libGroup = '', libQuery = '', libShown = 40, libData = null, libMuscle = '', libSrc = 'fedb', libCache = {};
+const libById = (id) => EX[id] || Object.values(libCache).flat().find((x) => x.ex.id === id)?.ex;
 const owned = (id) => state.libExercises.some((e) => e.id === id);
 function renderLibrary() {
   view().innerHTML = `<h1>Arsenal</h1>${modeTabs()}
-    <p class="muted small">Más de 800 ejercicios gratis con fotos, de <a href="${L.SOURCE}" target="_blank" rel="noopener">Free Exercise DB</a> (dominio público). Añade los que quieras y úsalos en tus misiones.</p>
+    <div class="chips"><button class="chip ${libSrc === 'fedb' ? 'on' : ''}" data-action="lib-src" data-k="fedb">📚 Free Exercise DB · 870</button><button class="chip ${libSrc === 'wger' ? 'on' : ''}" data-action="lib-src" data-k="wger">🇪🇸 wger · en español</button></div>
+    ${libSrc === 'wger' ? `<p class="muted small">Ejercicios de <a href="${L.WGER_SOURCE}" target="_blank" rel="noopener">wger</a>, base libre (CC BY-SA 4.0) con nombres e instrucciones en español. Primero salen los traducidos.</p>`
+      : `<p class="muted small">Más de 800 ejercicios gratis con fotos, de <a href="${L.SOURCE}" target="_blank" rel="noopener">Free Exercise DB</a> (dominio público). Añade los que quieras y úsalos en tus misiones.</p>`}
     <input id="lib-q" type="search" placeholder="Buscar (español o inglés)…" value="${esc(libQuery)}">
     <div class="chips">${L.EQUIP_FILTERS.map(([k, label]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-action="lib-equip" data-k="${k}">${label}</button>`).join('')}</div>
     ${libMuscle ? `<div class="chips"><button class="chip on" data-action="lib-muscle-clear">🎯 ${esc(MM.LABEL[libMuscle])} ✕</button></div>` : `<div class="chips">${['', ...window.GROUPS].map((g) => `<button class="chip ${g === libGroup ? 'on' : ''}" data-action="lib-group" data-g="${esc(g)}">${g || 'Todos'}</button>`).join('')}</div>`}
     <div id="lib-list"><p class="muted">Cargando biblioteca…</p></div>`;
+  libData = libCache[libSrc] || null;
   if (libData) return renderLibList();
-  L.load().then((d) => { libData = d; renderLibList(); })
+  (libSrc === 'wger' ? L.loadWger((n, t) => { const el = $('#lib-list'); if (el) el.innerHTML = `<p class="muted">Descargando ejercicios… ${n} de ${t || '?'}</p>`; }) : L.load())
+    .then((d) => { libCache[libSrc] = d; libData = d; renderLibList(); })
     .catch((e) => { const el = $('#lib-list'); if (el) el.innerHTML = `<p class="warn-text">${esc(e.message)}. Necesitas conexión a internet la primera vez.</p><button class="btn ghost" data-action="lib-retry">Reintentar</button>`; });
 }
 function renderLibList() {
@@ -756,7 +848,7 @@ function showExercise(id) {
     ${instrHtml(e)}
     <p class="muted small">Por defecto: ${e.type === 'reps' ? e.n + ' repeticiones' : mmss(e.n)}${e.perSide ? ' por lado' : ''} · Intensidad ${e.met} MET · ~${num(kcalFor(e.met, 60), 1)} kcal por minuto con tu peso (${num(currentWeight())} kg)</p>
     ${lib ? (owned(e.id) ? `<button class="btn ghost danger block" data-action="lib-remove" data-id="${esc(e.id)}">Quitar de mi arsenal</button>` : `<button class="btn block" data-action="lib-add" data-id="${esc(e.id)}">+ Añadir a mi arsenal</button>`) : ''}
-    ${lib ? '<p class="muted small center">Fotos e instrucciones: Free Exercise DB (dominio público)</p>' : ''}
+    ${lib ? `<p class="muted small center">${e.origin === 'wger' ? 'Datos e imágenes: wger.de (CC BY-SA 4.0)' : 'Fotos e instrucciones: Free Exercise DB (dominio público)'}</p>` : ''}
     <button class="btn ghost block" data-action="close">Cerrar</button>`);
 }
 
@@ -816,6 +908,71 @@ function caloriesDetailHtml() {
       <div class="klegend small"><span><i class="k-ex"></i>Gastadas</span><span><i class="k-eat"></i>Comidas</span></div>
       <p class="muted small">Basal (Mifflin-St Jeor) + actividad diaria (por tus pasos o tu nivel de actividad) + entrenos y actividades (método MET, sin contar lo que gastarías en reposo). Es una estimación: ajústala según cómo cambie tu peso.</p></div>`;
 }
+// ---------- Informe: qué se logró, qué no y qué no cambia ----------
+function progressInsights() {
+  const out = [], add = (tone, icon, text) => out.push({ tone, icon, text });
+  const g = goalInfo(), ws = sortedWeights(), now = Date.now();
+  const avgKg = (from, to) => { const l = ws.filter((w) => { const t = parseDay(w.date).getTime(); return t >= now - from * DAY && t < now - to * DAY; }); return l.length ? l.reduce((a, w) => a + w.kg, 0) / l.length : null; };
+  // Peso: últimos 7 días contra los 7 anteriores
+  const w1 = avgKg(7, -1), w0 = avgKg(14, 7);
+  if (w1 != null && w0 != null) {
+    const d = w1 - w0, want = g.hasGoal ? (g.losing ? -1 : 1) : 0;
+    if (Math.abs(d) < 0.2) add('flat', '➖', `Tu peso casi no cambió esta semana (${d > 0 ? '+' : ''}${num(d, 2)} kg). ${want ? 'Si sigue así 2 semanas, ajusta calorías o suma una misión.' : ''}`);
+    else if (!want || Math.sign(d) === want) add('good', '✅', `${d < 0 ? 'Bajaste' : 'Subiste'} ${num(Math.abs(d), 2)} kg de media respecto a la semana pasada${want ? ', en la dirección de tu meta' : ''}.`);
+    else add('bad', '⚠️', `Tu peso ${d > 0 ? 'subió' : 'bajó'} ${num(Math.abs(d), 2)} kg esta semana, al revés de tu meta. Revisa lo que comes en Nutrición.`);
+  } else if (!ws.length) add('flat', '⚖️', 'Aún no hay pesos registrados: pésate 2 o 3 veces por semana para ver tendencias.');
+  else add('flat', '⚖️', 'Registra tu peso varias veces en las próximas dos semanas para comparar semana contra semana.');
+  if (g.hasGoal && !g.done && g.pct > 0) add(g.pct >= 50 ? 'good' : 'flat', '🎯', `Llevas el ${num(g.pct, 0)} % del camino a tu meta (${num(g.changed, 1)} de ${num(Math.abs(g.start - g.goal), 1)} kg).`);
+  if (g.done) add('good', '🏆', `¡Meta de peso conseguida! Estás en ${num(g.current)} kg.`);
+  // Entrenos: esta semana contra la anterior
+  const a = weekStats(0), b = weekStats(1);
+  if (a.count >= 3) add('good', '✅', `${a.count} entrenos esta semana: cumpliste el mínimo de 3.`);
+  else if (a.count) add('flat', '🏋️', `${a.count} entreno${a.count > 1 ? 's' : ''} esta semana; te falta${3 - a.count > 1 ? 'n' : ''} ${3 - a.count} para llegar a 3.`);
+  else add('bad', '⚠️', 'Todavía no entrenas esta semana. Una misión corta de 10 minutos ya cuenta.');
+  if (b.count && a.count < b.count) add('flat', '📉', `La semana pasada hiciste ${b.count} entrenos; esta vas con ${a.count}.`);
+  if (b.count && a.count > b.count) add('good', '📈', `Más entrenos que la semana pasada (${a.count} contra ${b.count}).`);
+  // Cardio
+  const pts = weekPoints(), pg = goalNum('cardioGoal', 150);
+  add(pts >= pg ? 'good' : pts >= pg / 2 ? 'flat' : 'bad', pts >= pg ? '❤️' : '🫀', pts >= pg ? `Meta de cardio cumplida: ${num(pts, 0)} de ${num(pg, 0)} puntos.` : `Cardio: ${num(pts, 0)} de ${num(pg, 0)} puntos esta semana (${num(pts / pg * 100, 0)} %).`);
+  // Campaña
+  const ap = activeProg();
+  if (ap) { const days = ap.st.last ? Math.floor((now - ap.st.last) / DAY) : 0;
+    add(days > 4 ? 'bad' : 'good', '🏔️', days > 4 ? `${ap.p.name}: llevas ${days} días sin avanzar (vas en el día ${ap.st.day + 1} de ${ap.p.days.length}).` : `${ap.p.name}: día ${ap.st.day + 1} de ${ap.p.days.length}. Vas al corriente.`); }
+  // Medidas
+  const ms = sortedMeasures();
+  if (ms.length >= 2) {
+    const f = ms[0], l = ms[ms.length - 1], dw = l.waist && f.waist ? l.waist - f.waist : null, ff = bodyFat(f), lf = bodyFat(l);
+    if (dw != null) add(dw < -0.4 ? 'good' : dw > 0.4 ? 'bad' : 'flat', dw < -0.4 ? '✅' : dw > 0.4 ? '⚠️' : '➖', dw < -0.4 ? `Tu cintura bajó ${num(-dw)} cm desde el ${fmtDay(f.date)}.` : dw > 0.4 ? `Tu cintura subió ${num(dw)} cm desde el ${fmtDay(f.date)}.` : `Tu cintura no ha cambiado desde el ${fmtDay(f.date)}.`);
+    if (ff && lf) add(lf < ff - 0.3 ? 'good' : lf > ff + 0.3 ? 'bad' : 'flat', '📏', `Grasa corporal: ${num(ff)} % → ${num(lf)} %.`);
+    const last = Math.floor((now - parseDay(l.date).getTime()) / DAY); if (last > 14) add('flat', '📏', `Hace ${last} días que no te mides: toca medir de nuevo.`);
+  } else add('flat', '📏', ms.length ? 'Mídete otra vez en 1 o 2 semanas para ver cambios en tus medidas.' : 'Toma tus medidas (Registrar › Medidas): a veces bajan centímetros aunque la báscula no se mueva.');
+  // Nutrición (últimos 7 días con registro)
+  const days = Array.from({ length: 7 }, (_, i) => todayStr(new Date(now - i * DAY))).filter((d) => eatenOn(d) > 0);
+  if (days.length) {
+    const T = macroTargets(), avg = days.reduce((s, d) => s + eatenOn(d), 0) / days.length, prot = days.reduce((s, d) => s + foodTotals(d).p, 0) / days.length;
+    const diff = avg - T.kcal;
+    add(Math.abs(diff) <= T.kcal * 0.1 ? 'good' : diff > 0 ? 'bad' : 'flat', '🍽️', `Comiste ${num(avg, 0)} kcal de media en ${days.length} día${days.length > 1 ? 's' : ''} registrados (meta ${num(T.kcal, 0)}): ${Math.abs(diff) <= T.kcal * 0.1 ? 'dentro de la meta' : diff > 0 ? `${num(diff, 0)} kcal de más al día` : `${num(-diff, 0)} kcal de menos al día`}.`);
+    if (prot) add(prot >= T.p * 0.85 ? 'good' : 'flat', '🥩', prot >= T.p * 0.85 ? `Proteína bien: ${num(prot, 0)} g de media (meta ${num(T.p, 0)} g).` : `Proteína baja: ${num(prot, 0)} g de media, meta ${num(T.p, 0)} g. Suma huevo, pollo, atún, frijoles o yogur griego.`);
+    if (days.length < 4) add('flat', '📝', 'Registra tus comidas más días para que el informe sea fiable.');
+  }
+  // Pasos y sueño
+  const last7 = Array.from({ length: 7 }, (_, i) => dayLog(todayStr(new Date(now - i * DAY))));
+  const st = last7.filter((d) => d.steps), sl = last7.filter((d) => d.sleep);
+  if (st.length) { const m = st.reduce((s, d) => s + d.steps, 0) / st.length, sg = goalNum('stepsGoal', 8000); add(m >= sg ? 'good' : 'flat', '👟', `Pasos: ${num(m, 0)} de media (meta ${num(sg, 0)}).`); }
+  if (sl.length) { const m = sl.reduce((s, d) => s + d.sleep, 0) / sl.length, sg = goalNum('sleepGoal', 8); add(m >= sg - 0.5 ? 'good' : 'bad', '🌙', m >= sg - 0.5 ? `Duermes bien: ${num(m)} h de media.` : `Duermes ${num(m)} h de media; con menos de ${num(sg)} h recuperas peor.`); }
+  // Músculos olvidados
+  const h = muscleHeat(state.sessions.filter((x) => new Date(x.date) >= new Date(now - 7 * DAY)));
+  if (Object.keys(h).length) { const miss = [['abdominals', 'abdomen'], ['quadriceps', 'piernas'], ['glutes', 'glúteos'], ['chest', 'pecho'], ['lats', 'espalda'], ['shoulders', 'hombros']].filter(([k]) => !(h[k] > 0.05)).map(([, l]) => l);
+    if (miss.length) add('flat', '🗺️', `Esta semana casi no trabajaste: ${miss.join(', ')}.`); }
+  return out;
+}
+function insightsCardHtml() {
+  const list = progressInsights();
+  const g = list.filter((x) => x.tone === 'good'), b = list.filter((x) => x.tone === 'bad'), f = list.filter((x) => x.tone === 'flat');
+  const sec = (title, arr, cls) => arr.length ? `<h4 class="ins-h ${cls}">${title}</h4><ul class="ins">${arr.map((x) => `<li class="${cls}"><span>${x.icon}</span><p>${x.text}</p></li>`).join('')}</ul>` : '';
+  return `<div class="card ins-card"><h3>📋 Informe de la misión</h3><p class="muted small">Esta semana comparada con la anterior y desde tu primer registro.</p>
+    ${sec('Logros', g, 'good')}${sec('Por mejorar', b, 'bad')}${sec('Sin cambios o pendiente', f, 'flat')}</div>`;
+}
 function renderProgreso() {
   const ws = sortedWeights();
   const since = range ? Date.now() - range * DAY : 0;
@@ -824,6 +981,7 @@ function renderProgreso() {
   const sessions = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date));
   const totKcal = state.sessions.reduce((a, s) => a + s.kcal, 0), totSec = state.sessions.reduce((a, s) => a + s.durationSec, 0);
   view().innerHTML = `<h1>Progreso</h1>
+    ${insightsCardHtml()}
     <div class="card"><div class="row between"><h3>Peso</h3><button class="btn small" data-action="weight">+ Registrar</button></div>
       <div class="chips">${[[30, '30 días'], [90, '3 meses'], [365, '1 año'], [0, 'Todo']].map(([v, l]) => `<button class="chip ${range === v ? 'on' : ''}" data-action="range" data-v="${v}">${l}</button>`).join('')}</div>
       ${lineChart(pts, g.goal)}
@@ -841,7 +999,9 @@ function renderProgreso() {
         return `<li><span>${fmtDay(w.date, { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' })}</span><b>${num(w.kg)} kg</b><small class="${d < 0 ? 'down' : d > 0 ? 'up' : 'muted'}">${prev ? (d > 0 ? '+' : '') + num(d) : ''}</small>${w.waist ? `<small class="muted">cintura ${num(w.waist)}</small>` : '<small></small>'}<button class="x" data-action="del-weight" data-date="${w.date}" aria-label="Borrar">✕</button></li>`; }).join('')}</ul>` : '<p class="muted">Sin registros todavía.</p>'}
     </div>
     <div class="card"><h3>Historial de misiones</h3>
-      ${sessions.length ? `<ul class="log">${sessions.slice(0, 40).map((s) => `<li><span>${new Date(s.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><b class="grow">${esc(s.routineName)}</b><small>${fmtMin(s.durationSec)}</small><small>${num(s.kcal, 0)} kcal</small><button class="x" data-action="del-session" data-id="${s.id}" aria-label="Borrar">✕</button></li>`).join('')}</ul>` : '<p class="muted">Ninguna misión todavía. El campo de batalla te espera.</p>'}
+      <button class="btn ghost small" data-action="log" data-k="activity">+ Actividad del reloj (correr, cerro, bici…)</button>
+      ${sessions.length ? `<ul class="log">${sessions.slice(0, 40).map((s) => { const ac = s.activity; const pace = ac && ac.km ? s.durationSec / 60 / ac.km : null;
+        return `<li${ac ? ` class="act-li" data-action="edit-activity" data-id="${s.id}"` : ''}><span>${new Date(s.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><b class="grow">${esc(s.routineName)}${ac ? `<small class="muted sub">${pace ? `${Math.floor(pace)}:${String(Math.round(pace % 1 * 60)).padStart(2, '0')} min/km` : ''}${ac.hr ? ` · ❤ ${ac.hr} lpm` : ''}${ac.watchKcal ? ' · reloj' : ''}${ac.note ? ' · ' + esc(ac.note) : ''}</small>` : ''}</b><small>${fmtMin(s.durationSec)}</small><small>${num(s.kcal, 0)} kcal</small>${ac ? '<span class="muted">✎</span>' : `<button class="x" data-action="del-session" data-id="${s.id}" aria-label="Borrar">✕</button>`}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguna misión todavía. El campo de batalla te espera.</p>'}
     </div>`;
 }
 function weightModal() {
@@ -877,20 +1037,28 @@ function renderAjustes() {
       ${tdeeHtml()}
       <button type="button" class="btn ghost block" data-action="goals">🎯 Metas: cardio, pasos, agua y sueño</button>
     </form>
+    <div class="card"><h3>Colores</h3>
+      <div class="seg">${[['nebula', '🌌 Nebulosa'], ['combate', '🔥 Combate']].map(([k, l]) => `<button class="${(s.theme || 'nebula') === k ? 'on' : ''}" data-action="theme" data-k="${k}">${l}</button>`).join('')}</div>
+    </div>
     <div class="card"><h3>Entrenamiento</h3>
       <label class="switch"><input type="checkbox" data-setting="sound" ${s.sound ? 'checked' : ''}> Pitidos de cuenta atrás</label>
       <label class="switch"><input type="checkbox" data-setting="voice" ${s.voice ? 'checked' : ''}> Anunciar ejercicios en voz alta</label>
+      <label>Velocidad de la voz: <b id="vr-l">${num(+s.voiceRate || 0.85, 2)}×</b><input type="range" id="voice-rate" min="0.5" max="1.3" step="0.05" value="${+s.voiceRate || 0.85}"></label>
+      <label>Tono de la voz: <b id="vp-l">${num(+s.voicePitch || 1, 2)}</b><input type="range" id="voice-pitch" min="0.6" max="1.4" step="0.05" value="${+s.voicePitch || 1}"></label>
+      <button type="button" class="btn ghost small" data-action="voice-test">🔊 Probar voz</button>
     </div>
-    <div class="card"><h3>Google Drive</h3>
+    ${NATIVE ? `<div class="card"><h3>Respaldo automático</h3>
+      <p>✅ Tus datos se guardan dentro de la app y, cada vez que cambias algo, en el archivo <b>Descargas/mi-entreno-respaldo.json</b> de tu teléfono.</p>
+      <p class="muted small">Si desinstalas la app o cambias de teléfono, instala la app y usa <b>Importar archivo</b> con ese respaldo. Google no permite iniciar sesión en Drive dentro de una app como esta; si quieres el respaldo en la nube, sube ese archivo a tu Drive.</p></div>` : `<div class="card"><h3>Google Drive</h3>
       ${sync.connected ? `<p>✅ Conectado. Tus datos se guardan en un archivo privado de tu Drive que solo esta app puede ver.</p><p class="muted small">Última sincronización: ${last}</p>
         <div class="row"><button class="btn" data-action="drive-sync">Sincronizar ahora</button><button class="btn ghost" data-action="drive-off">Desconectar</button></div>`
       : `<p>Guarda una copia de todo en tu Google Drive y úsala en varios dispositivos.</p>
         <label>ID de cliente OAuth de Google<input id="client-id" value="${esc(sync.clientId || '')}" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
         <p class="muted small">Se crea gratis en Google Cloud (ver README). Como “origen autorizado” pon: <code>${esc(origin)}</code></p>
         <button class="btn" data-action="drive-on">Conectar con Google Drive</button>`}
-    </div>
+    </div>`}
     <div class="card"><h3>Copia de seguridad manual</h3>
-      <div class="row"><button class="btn ghost" data-action="export">Descargar archivo</button><label class="btn ghost file">Importar archivo<input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="row"><button class="btn ghost" data-action="export">${NATIVE ? 'Guardar en Descargas' : 'Descargar archivo'}</button><label class="btn ghost file">Importar archivo<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="btn ghost danger block" data-action="wipe">Borrar todos los datos de este dispositivo</button>
     </div>
     <p class="muted small center">Mi Entreno · las calorías son estimaciones (método MET). Consulta con un profesional antes de empezar si tienes alguna lesión o condición médica.</p>`;
@@ -915,8 +1083,11 @@ function beep(freq = 880, dur = 0.12) {
   } catch (e) {}
 }
 function say(text) {
-  if (!state.settings.voice || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; speechSynthesis.speak(u); } catch (e) {}
+  if (!state.settings.voice) return;
+  const rate = +state.settings.voiceRate || 0.85, pitch = +state.settings.voicePitch || 1;
+  if (NATIVE && NATIVE.speak) { try { if (NATIVE.setVoice) NATIVE.setVoice(rate, pitch); if (NATIVE.speak(text)) return; } catch (e) {} }
+  if (!('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-MX'; u.rate = rate; u.pitch = pitch; speechSynthesis.speak(u); } catch (e) {}
 }
 function buildSteps(r) {
   const steps = [{ kind: 'prep', sec: 10 }];
@@ -946,7 +1117,7 @@ async function startWorkout(id) {
   Object.assign(P, { r, steps: buildSteps(r), i: 0, elapsed: 0, running: true, last: performance.now(), log: [], startedAt: Date.now(), beeped: {}, total: 0 });
   P.exCount = P.steps.filter((s) => s.kind === 'ex').length;
   $('#player').classList.add('open'); document.body.classList.add('noscroll');
-  try { if ('wakeLock' in navigator) P.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try { if (NATIVE && NATIVE.keepAwake) NATIVE.keepAwake(true); else if ('wakeLock' in navigator) P.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   announce(); renderPlayer();
   clearInterval(P.timer); P.timer = setInterval(tick, 200);
 }
@@ -985,7 +1156,7 @@ function prevStep() {
 }
 function stopPlayer() {
   clearInterval(P.timer); P.running = false;
-  try { P.wake?.release(); } catch (e) {} P.wake = null;
+  try { P.wake?.release(); if (NATIVE && NATIVE.keepAwake) NATIVE.keepAwake(false); if (NATIVE && NATIVE.stopSpeaking) NATIVE.stopSpeaking(); } catch (e) {} P.wake = null;
   try { speechSynthesis.cancel(); } catch (e) {}
   $('#player').classList.remove('open'); document.body.classList.remove('noscroll');
 }
@@ -1205,6 +1376,8 @@ function mergeStates(a, b) { // a = local, b = remoto. Une registros de ambos.
     libExercises: byKey(newer.libExercises || [], older.libExercises || [], 'id'),
     measures: byKey(newer.measures || [], older.measures || [], 'date').sort((x, y) => x.date.localeCompare(y.date)),
     days: { ...(older.days || {}), ...(newer.days || {}) },
+    food: (() => { const o = { ...(older.food || {}) }; Object.entries(newer.food || {}).forEach(([d, list]) => { o[d] = byKey(list, o[d] || [], 'id'); }); return o; })(),
+    customFoods: byKey(newer.customFoods || [], older.customFoods || [], 'id'),
     overrides: { ...(older.overrides || {}), ...(newer.overrides || {}) },
     programs: (() => { const o = { ...(older.programs || {}) }; Object.entries(newer.programs || {}).forEach(([k, v]) => { const w = o[k]; o[k] = !w || v.day >= w.day ? v : w; }); return o; })(),
     updatedAt: Date.now() });
@@ -1230,7 +1403,8 @@ function onClick(ev) {
       return;
     }
     case 'del-weight': if (confirm('¿Borrar este registro de peso?')) { state.weights = state.weights.filter((w) => w.date !== el.dataset.date); save(); render(); } return;
-    case 'del-session': if (confirm('¿Borrar este entreno del historial?')) { state.sessions = state.sessions.filter((s) => s.id !== id); save(); render(); } return;
+    case 'del-session': if (confirm('¿Borrar este entreno del historial?')) { state.sessions = state.sessions.filter((s) => s.id !== id); save(); closeModal(); render(); } return;
+    case 'edit-activity': return activityModal(id);
     case 'range': range = +el.dataset.v; return render();
     case 'routine': return showRoutine(id, false, el.dataset.prog ? { pid: el.dataset.prog, day: +el.dataset.day } : null);
     case 'focus': focusKey = el.dataset.k; return renderEntrenar();
@@ -1261,15 +1435,16 @@ function onClick(ev) {
     }
     case 'water-add': setDay(todayStr(), { water: (dayLog().water || 0) + +el.dataset.ml }); save(); render(); toast(`+${el.dataset.ml} ml de agua`); return;
     case 'save-activity': {
-      const a = ACT[$('#a-type').value], min = toNum($('#a-min').value), km = toNum($('#a-km').value), gain = toNum($('#a-gain').value), eff = toNum($('#a-eff').value) || 1;
-      const date = $('#a-date').value || todayStr();
-      if (!min || min < 1 || min > 1000) return toast('Escribe los minutos');
-      const kg = currentWeight(), met = a.met * eff;
-      const kcal = Math.round(kcalFor(met, min * 60, kg) + (gain ? kg * gain * 0.0094 : 0)); // subir tu peso: rendimiento muscular ~25 %
-      const when = date === todayStr() ? new Date() : new Date(parseDay(date).getTime() + 12 * 3600000);
-      const s = { id: uid(), date: new Date(when.getTime() - min * 60000).toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${a.name}${km ? ` · ${num(km)} km` : ''}${gain ? ` · +${num(gain, 0)} m` : ''}`,
-        durationSec: Math.round(min * 60), activeSec: Math.round(min * 60), kcal, xp: Math.round(Math.min(kcal, 800) + 25), met, activity: { type: a.id, km: km || undefined, gain: gain || undefined }, exercises: [] };
-      state.sessions.push(s); save(); closeModal(); render(); toast(`Guardado: ${a.name} · ${kcal} kcal · +${s.xp} XP`); return;
+      const x = activityInputs(), date = $('#a-date').value || todayStr(), time = $('#a-time').value;
+      if (!x.min || x.min > 1440) return toast('Escribe la duración');
+      const startAt = time ? new Date(parseDay(date).getTime() + (+time.slice(0, 2)) * 3600000 + (+time.slice(3, 5)) * 60000)
+        : date === todayStr() ? new Date(Date.now() - x.min * 60000) : new Date(parseDay(date).getTime() + 12 * 3600000 - x.min * 60000);
+      const note = $('#a-note').value.trim();
+      const s = { id: actEdit || uid(), date: startAt.toISOString(), routineId: 'act-' + x.a.id, routineName: `${x.a.icon} ${x.a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''}${x.gain ? ` · +${num(x.gain, 0)} m` : ''}`,
+        durationSec: Math.round(x.min * 60), activeSec: Math.round(x.min * 60), kcal: x.kcal, xp: Math.round(Math.min(x.kcal, 800) + 25), met: Math.round(x.met * 10) / 10,
+        activity: { type: x.a.id, km: x.km || undefined, gain: x.gain || undefined, watchKcal: x.wk || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: x.eff, note: note || undefined }, exercises: [] };
+      state.sessions = state.sessions.filter((o) => o.id !== s.id).concat([s]);
+      save(); closeModal(); render(); toast(`${actEdit ? 'Actualizado' : 'Guardado'}: ${x.a.name} · ${x.kcal} kcal · +${s.xp} XP`); actEdit = null; return;
     }
     case 'save-measure': {
       const date = $('#m-date').value || todayStr(), m = { date };
@@ -1306,7 +1481,8 @@ function onClick(ev) {
     case 'lib-equip': libEquip = el.dataset.k; libShown = 40; return renderLibrary();
     case 'lib-group': libGroup = el.dataset.g; libShown = 40; return renderLibrary();
     case 'lib-more': libShown += 40; return renderLibList();
-    case 'lib-retry': libData = null; return renderLibrary();
+    case 'lib-retry': libData = null; delete libCache[libSrc]; return renderLibrary();
+    case 'lib-src': libSrc = el.dataset.k; libShown = 40; return renderLibrary();
     case 'lib-add': addLib(id); if ($('#modal').classList.contains('open')) showExercise(id); if (exMode === 'lib') renderLibList(); return;
     case 'lib-remove': if (removeLib(id)) { closeModal(); render(); toast('Quitado de tu arsenal'); } return;
     case 'new-routine': return editRoutine(null);
@@ -1335,6 +1511,7 @@ function onClick(ev) {
     case 'drive-sync': return Drive.syncNow(true);
     case 'sync-chip': return sync.connected ? Drive.syncNow(true) : go('ajustes');
     case 'export': {
+      if (NATIVE && NATIVE.saveFile) { const ok = NATIVE.saveFile(`mi-entreno-${todayStr()}.json`, JSON.stringify(state, null, 2)); toast(ok ? 'Guardado en Descargas' : 'No se pudo guardar el archivo'); return; }
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), link = document.createElement('a');
       link.href = url; link.download = `mi-entreno-${todayStr()}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return;
@@ -1343,6 +1520,15 @@ function onClick(ev) {
       if (confirm('Esto borra todos los datos de ESTE dispositivo (no los de Drive). ¿Seguro?')) { state = defaults(); persist(); sync.lastSyncedAt = 0; saveSync(); render(); toast('Datos borrados'); }
       return;
     case 'back': return backAction();
+    case 'theme': state.settings.theme = el.dataset.k; save(); return render();
+    case 'ranks': {
+      const xp = totalXP(), rk = A.rankFor(xp);
+      return openModal(`<h2>Rangos</h2><p class="muted small">Ganas XP con cada misión y actividad: tus kcal + 25, y +25 extra si la completas. Llevas <b>${num(xp, 0)} XP</b>.</p>
+        <ol class="rank-list">${A.RANKS.map((r, i) => `<li class="${i < rk.index ? 'done' : i === rk.index ? 'cur' : ''}"><span class="ri">${r.icon}</span><b>${esc(r.name)}</b><small>${num(r.xp, 0)} XP</small>${i === rk.index + 1 ? `<em>faltan ${num(r.xp - xp, 0)}</em>` : i === rk.index ? '<em>actual</em>' : ''}</li>`).join('')}</ol>
+        <button class="btn ghost block" data-action="close">Cerrar</button>`);
+    }
+    case 'voice-test': { const was = state.settings.voice; state.settings.voice = true; say('Enlace establecido. Soy Dot. Siguiente ejercicio: sentadilla con salto, veinte segundos a tope.'); state.settings.voice = was; return; }
+    default: if (a && !nutAction(a, el)) dotAction(a, el);
   }
 }
 // Al abrir una ficha desde otra ventana, «atrás» vuelve a la ventana anterior
@@ -1367,13 +1553,19 @@ function backAction() {
   if (tab !== 'hoy') { go('hoy'); return true; }
   return false;
 }
-try { history.replaceState({ root: true }, ''); history.pushState({ app: true }, ''); } catch (e) {}
-window.addEventListener('popstate', () => {
+window.appBack = backAction; // la app Android llama a esto al pulsar atrás
+if (!NATIVE) try { history.replaceState({ root: true }, ''); history.pushState({ app: true }, ''); } catch (e) {}
+if (!NATIVE) window.addEventListener('popstate', () => {
   if (backAction()) { history.pushState({ app: true }, ''); return; }
   if (Date.now() - lastBack < 2500) { history.back(); return; } // segunda pulsación: salir
   lastBack = Date.now(); toast('Pulsa atrás otra vez para salir'); history.pushState({ app: true }, '');
 });
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'voice-rate' || ev.target.id === 'voice-pitch') {
+    const k = ev.target.id === 'voice-rate' ? 'voiceRate' : 'voicePitch'; state.settings[k] = +ev.target.value;
+    const l = $(ev.target.id === 'voice-rate' ? '#vr-l' : '#vp-l'); if (l) l.textContent = num(+ev.target.value, 2) + (k === 'voiceRate' ? '×' : ''); persist();
+  }
+  if (ev.target.id && ev.target.id.startsWith('a-')) activityPreview();
   if (ev.target.id === 'ex-q') { exQuery = ev.target.value; renderExList(); }
   if (ev.target.id === 'lib-q') { libQuery = ev.target.value; libShown = 40; renderLibList(); }
   if (ev.target.id === 'pick-q') {
@@ -1404,5 +1596,6 @@ document.addEventListener('visibilitychange', () => {
 // ============ Inicio ============
 registerLib();
 render();
+Backup.restoreIfEmpty();
 if (sync.connected) { Drive.setStatus(Drive.validToken() ? 'ok' : 'auth'); if (Drive.validToken()) Drive.syncNow(false); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
