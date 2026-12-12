@@ -342,9 +342,10 @@ function renderHoy() {
       <div class="hero-info">
         <small class="kicker">${A.pick(A.LINES.hello)}</small>
         <h1 class="callsign">${esc(name)}</h1>
-        <div class="rank">${rk.icon} ${esc(rk.name)}</div>
+        <button class="rank rank-btn" data-action="ranks">${rk.icon} ${esc(rk.name)} <span class="muted small">›</span></button>
         <div class="xpbar"><span style="width:${rk.pct.toFixed(1)}%"></span></div>
-        <small class="muted">${num(xp, 0)} XP${rk.next ? ` · ${num(rk.toNext, 0)} para <b>${esc(rk.next.name)}</b>` : ' · rango máximo'}</small>
+        <small class="muted">${num(xp, 0)} XP${rk.next ? ` · faltan ${num(rk.toNext, 0)} XP` : ' · rango máximo'}</small>
+        ${rk.next ? `<button class="next-rank" data-action="ranks">Siguiente rango: <b>${rk.next.icon} ${esc(rk.next.name)}</b></button>` : '<div class="next-rank">♾️ Rango máximo alcanzado</div>'}
       </div>
     </div>
     <div class="dash">
@@ -1520,6 +1521,12 @@ function onClick(ev) {
       return;
     case 'back': return backAction();
     case 'theme': state.settings.theme = el.dataset.k; save(); return render();
+    case 'ranks': {
+      const xp = totalXP(), rk = A.rankFor(xp);
+      return openModal(`<h2>Rangos</h2><p class="muted small">Ganas XP con cada misión y actividad: tus kcal + 25, y +25 extra si la completas. Llevas <b>${num(xp, 0)} XP</b>.</p>
+        <ol class="rank-list">${A.RANKS.map((r, i) => `<li class="${i < rk.index ? 'done' : i === rk.index ? 'cur' : ''}"><span class="ri">${r.icon}</span><b>${esc(r.name)}</b><small>${num(r.xp, 0)} XP</small>${i === rk.index + 1 ? `<em>faltan ${num(r.xp - xp, 0)}</em>` : i === rk.index ? '<em>actual</em>' : ''}</li>`).join('')}</ol>
+        <button class="btn ghost block" data-action="close">Cerrar</button>`);
+    }
     case 'voice-test': { const was = state.settings.voice; state.settings.voice = true; say('Enlace establecido. Soy Dot. Siguiente ejercicio: sentadilla con salto, veinte segundos a tope.'); state.settings.voice = was; return; }
     default: if (a && !nutAction(a, el)) dotAction(a, el);
   }

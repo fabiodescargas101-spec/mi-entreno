@@ -19,7 +19,7 @@ Las calorías se calculan con el método MET: `kcal = MET × 3,5 × peso ÷ 200 
 - **Tema** negro, naranja y rojo.
 - **Avatar animado** que hace cada ejercicio. Clases: **Atleta** y **Atleta (ella)** (humanos), **Sombra** (silueta negra con detalles blancos), y siluetas negras con armadura encima: **Spartan** (verde olivo), **Veterano** (gris con franjas ámbar) (visor dorado), **Gear** (hombreras y pañuelo rojo), **Slayer** (armadura infernal) y **Ninja** (bufanda roja). Se elige en Ajustes.
 - **Nombres de guerra**: misiones como *Sprint Spartan*, *Abs Spartanas*, *Bloqueo de Armadura Spartan*, *Protocolo Slayer*, *Sigilo Ninja*… y ejercicios como *Burpees del Infierno*, *Cobertura de Gears*, *Ascensor Gravitatorio* o *Pica del Clan Hayabusa*. Debajo siempre aparece el nombre real.
-- **XP y rangos**: cada misión da XP (calorías + bonus). Rangos: Recluta → Pelotón Delta · Novato → Soldado de la COG → Paracaidista ODST → Spartan → Spartan Veterano → Slayer → Maestro Ninja del Dragón → Leyenda.
+- **XP y rangos**: cada misión da XP (calorías + 25, y +25 si la completas). 22 rangos: Recluta (0) → Soldado (300) → Cabo (800) → Sargento (1.500) → Suboficial (2.500) → Capitán (4.000) → Mayor (6.000) → Teniente Coronel (8.500) → Comandante (11.500) → Coronel (15.000) → General de Brigada (19.500) → General (25.000) → Mariscal de Campo (32.000) → Héroe (40.000) → Leyenda (50.000) → Mítico (62.000) → Noble (76.000) → Eclipse (92.000) → Nova (110.000) → Precursor (132.000) → Reclamador (158.000) → Heredero (190.000 XP). En la Base se ve el siguiente rango; tocándolo aparece la lista completa.
 
 Los avatares son dibujos propios hechos en SVG (`avatar.js`). Los nombres y rangos son guiños para uso personal; no incluyen arte ni contenido de esos juegos.
 

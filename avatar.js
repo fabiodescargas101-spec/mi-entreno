@@ -440,16 +440,30 @@
   }
 
   // ---------- Rangos ----------
+  // XP: cada misión da sus kcal + 25 (y +25 si la completas). Una semana de 4 misiones ≈ 1.200–1.800 XP.
   const RANKS = [
     { xp: 0, name: 'Recluta', icon: '🔰' },
-    { xp: 300, name: 'Pelotón Delta · Novato', icon: '🪖' },
-    { xp: 1000, name: 'Soldado de la COG', icon: '⚙️' },
-    { xp: 2500, name: 'Paracaidista ODST', icon: '🪂' },
-    { xp: 5000, name: 'Spartan', icon: '🛡️' },
-    { xp: 9000, name: 'Spartan Veterano', icon: '⚔️' },
-    { xp: 15000, name: 'Slayer', icon: '🔥' },
-    { xp: 25000, name: 'Maestro Ninja del Dragón', icon: '🐉' },
-    { xp: 40000, name: 'Leyenda', icon: '👑' },
+    { xp: 300, name: 'Soldado', icon: '🪖' },
+    { xp: 800, name: 'Cabo', icon: '🎖️' },
+    { xp: 1500, name: 'Sargento', icon: '🎗️' },
+    { xp: 2500, name: 'Suboficial', icon: '⚙️' },
+    { xp: 4000, name: 'Capitán', icon: '🧭' },
+    { xp: 6000, name: 'Mayor', icon: '🛡️' },
+    { xp: 8500, name: 'Teniente Coronel', icon: '⚔️' },
+    { xp: 11500, name: 'Comandante', icon: '🚩' },
+    { xp: 15000, name: 'Coronel', icon: '🦅' },
+    { xp: 19500, name: 'General de Brigada', icon: '⭐' },
+    { xp: 25000, name: 'General', icon: '🌟' },
+    { xp: 32000, name: 'Mariscal de Campo', icon: '🏅' },
+    { xp: 40000, name: 'Héroe', icon: '🔥' },
+    { xp: 50000, name: 'Leyenda', icon: '👑' },
+    { xp: 62000, name: 'Mítico', icon: '🐉' },
+    { xp: 76000, name: 'Noble', icon: '💠' },
+    { xp: 92000, name: 'Eclipse', icon: '🌘' },
+    { xp: 110000, name: 'Nova', icon: '💥' },
+    { xp: 132000, name: 'Precursor', icon: '🔺' },
+    { xp: 158000, name: 'Reclamador', icon: '🔱' },
+    { xp: 190000, name: 'Heredero', icon: '♾️' },
   ];
   function rankFor(xp) {
     let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1].xp) i++;

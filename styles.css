@@ -627,3 +627,16 @@ input[type=range] { padding: 0; height: 32px; accent-color: var(--accent); backg
 
 .fig .handle { fill: none; stroke: #6a6f7a; stroke-width: 3.2; stroke-linejoin: round; }
 :root[data-theme="nebula"] .fig .handle { stroke: #5a7890; }
+
+/* Rangos */
+.rank-btn { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--warn); font: inherit; font-weight: 700; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; font-family: var(--display); }
+.next-rank { display: block; margin-top: 6px; background: rgba(255,255,255,.04); border: 1px dashed var(--line); border-radius: 10px; padding: 5px 9px; font-size: .82rem; color: var(--muted); cursor: pointer; text-align: left; width: 100%; }
+.next-rank b { color: var(--text); }
+.rank-list { list-style: none; padding: 0; margin: 10px 0; }
+.rank-list li { display: grid; grid-template-columns: 34px 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.rank-list .ri { grid-row: span 2; font-size: 1.4rem; text-align: center; }
+.rank-list small { color: var(--muted); grid-column: 2; }
+.rank-list em { grid-column: 3; grid-row: 1 / span 2; font-style: normal; font-size: .78rem; color: var(--accent); }
+.rank-list li.done { opacity: .55; }
+.rank-list li.cur { background: var(--accent-soft); border-radius: 10px; border-bottom-color: transparent; }
+.rank-list li.cur b { color: var(--accent); }
