@@ -177,6 +177,21 @@
   S.frontKickB = { ...S.frontKickA, k1: [60, 73], f1: [60, 91], k2: [71, 57], f2: [86, 56] };
   S.guard = mk({ h: [60, 18], n: [60, 28], p: [60, 55], e1: [64, 35], w1: [66, 27], e2: [62, 36], w2: [64, 28], k1: [62, 73], f1: [63, 91], k2: [57, 73], f2: [55, 91] });
   S.crunchClapA = mk({ h: [16, 84], n: [25, 87], p: [50, 89], e1: [22, 76], w1: [16, 70], k1: [64, 76], f1: [76, 86], k2: [62, 77], f2: [74, 87] });
+  // Fuerza con botellas/mancuerna, pared y silla; marcha en el sitio
+  S.marchA = { ...S.stand, k1: [68, 63], f1: [66, 81], e1: [55, 39], w1: [56, 50], e2: [65, 38], w2: [69, 46] };
+  S.marchB = { ...S.stand, k2: [66, 63], f2: [64, 81], e2: [55, 39], w2: [56, 50], e1: [65, 38], w1: [69, 46] };
+  S.curlDown = { ...S.stand, e1: [62, 40], w1: [64, 52], e2: [58, 40], w2: [60, 52] };
+  S.curlUp = { ...S.stand, e1: [62, 41], w1: [67, 30], e2: [58, 41], w2: [63, 30] };
+  S.rowDown = mk({ h: [78, 40], n: [70, 44], p: [48, 54], e1: [71, 56], w1: [71, 68], e2: [74, 51], w2: [78, 57], k1: [51, 72], f1: [52, 91], k2: [45, 72], f2: [43, 91] });
+  S.rowUpArm = { ...S.rowDown, e1: [58, 42], w1: [64, 52] };
+  S.raiseFront = { ...S.stand, e1: [70, 30], w1: [82, 30], e2: [68, 31], w2: [80, 31] };
+  S.raiseDiag = { ...S.stand, e1: [68, 22], w1: [75, 12], e2: [52, 24], w2: [46, 15] };
+  S.pressDown = mk({ h: [14, 85], n: [23, 88], p: [50, 89], e1: [20, 82], w1: [25, 76], e2: [26, 82], w2: [27, 76], k1: [64, 72], f1: [74, 91] });
+  S.pressUp = { ...S.pressDown, e1: [24, 76], w1: [25, 64], e2: [26, 76], w2: [27, 64] };
+  S.chairSit = mk({ h: [43, 32], n: [43, 42], p: [42, 58], e1: [46, 50], w1: [48, 58], e2: [40, 50], w2: [38, 58], k1: [58, 58], f1: [58, 80], k2: [56, 59], f2: [56, 81] });
+  S.chairKnee = { ...S.chairSit, k1: [56, 48], f1: [64, 64] };
+  S.wallPushA = mk({ h: [77, 28], n: [72, 34], p: [60, 58], e1: [81, 38], w1: [88, 34], e2: [79, 39], w2: [86, 35], k1: [55, 74], f1: [50, 91] });
+  S.wallPushB = { ...S.wallPushA, h: [82, 30], n: [77, 36], e1: [78, 44], w1: [88, 34], e2: [76, 45], w2: [86, 35] };
   S.wheelIn = mk({ h: [78, 64], n: [70, 66], p: [50, 68], e1: [72, 77], w1: [74, 87], e2: [70, 77], w2: [72, 87], k1: [42, 90], f1: [24, 90], k2: [40, 90], f2: [22, 90] });
   S.wheelOut = mk({ h: [95, 75], n: [86, 78], p: [60, 82], e1: [96, 83], w1: [104, 87], e2: [94, 83], w2: [102, 87], k1: [42, 90], f1: [24, 90], k2: [40, 90], f2: [22, 90] });
   S.wheelStandIn = mk({ h: [70, 78], n: [66, 70], p: [50, 50], e1: [68, 79], w1: [70, 87], e2: [66, 79], w2: [68, 87], k1: [44, 70], f1: [38, 91], k2: [42, 70], f2: [36, 91] });
@@ -235,13 +250,17 @@
     'threshold-rep': ['runA', 'runB', 'trail'], 'fartlek-fast': ['sprintA', 'sprintB', 'trail'], 'recovery-run': ['jogA', 'jogB', 'trail'],
     'pogo-jumps': ['hopLow', 'hop'], 'bounding': ['runA', 'splitAir', 'runB'], 'hill-bounding': ['splitAir', 'sprintA', 'hill'], 'b-skip': ['kneeA', 'bKick', 'stand'],
     'nordic-curl': ['kneelTall', 'nordicDown'],
+    'walk-fast': ['walkA', 'walkB', 'trail'], 'march-in-place': ['marchA', 'stand', 'marchB', 'stand'], 'standing-ham-curl': ['stand', 'kickA'],
+    'bottle-curl': ['curlDown', 'curlUp', 'db'], 'one-arm-row': ['rowDown', 'rowUpArm', 'db', 'chairR'], 'front-raise': ['curlDown', 'raiseFront', 'db'], 'diagonal-raise': ['curlDown', 'raiseDiag', 'db'],
+    'db-floor-press': ['pressDown', 'pressUp', 'db'], 'seated-knee-raise': ['chairSit', 'chairKnee', 'chair'], 'wall-pushup': ['wallPushA', 'wallPushB', 'wallR'], 'wall-plank': ['wallPushA', 'wallPushA', 'wallR'],
+    'track-400': ['runA', 'runB', 'track'], 'track-200': ['sprintA', 'sprintB', 'track'], 'hill-150': ['sprintA', 'sprintB', 'hill'], 'chair-squat': ['stand', 'squat', 'chair'],
     'ab-wheel-kneel': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-oblique': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-standing': ['wheelStandIn', 'wheelStandOut', 'wheel'],
     'handle-pushup': ['handlePush', 'handleDown', 'handles'], 'handle-tuck-hold': ['tuckHold', 'tuckHold2', 'handlesL'], 'handle-lsit': ['lsit', 'lsit2', 'handlesL'],
     'handle-pike-pushup': ['pikeUp', 'pikeDown', 'handles'], 'handle-plank': ['handlePush', 'handlePush', 'handles'], 'copenhagen-plank': ['sidePlank', 'sidePlank2', 'bench'], 'soleus-raise': ['wallSit', 'wallSit2', 'wall'], 'step-down': ['stepB', 'stepA', 'step'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
   });
 
-  const PROPS = ['wall', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'db', 'dbfloor', 'wheel', 'handles', 'handlesL'];
-  const BACK_PROPS = ['hill', 'hilldown', 'trail']; // decorados que van detrás de la figura
+  const PROPS = ['wall', 'wallR', 'step', 'chair', 'chairR', 'bar', 'lowbar', 'bench', 'stairs', 'hill', 'hilldown', 'trail', 'track', 'db', 'dbfloor', 'wheel', 'handles', 'handlesL'];
+  const BACK_PROPS = ['hill', 'hilldown', 'trail', 'track']; // decorados que van detrás de la figura
 
   // ---------- Clases de avatar ----------
   // skin = piel o armadura · top = camiseta/coraza · bottom = pantalón · shoe = calzado · hair = pelo (solo humanos)
@@ -264,6 +283,8 @@
     db: '', // la mancuerna se dibuja en las manos (ver figure)
     wheel: '', // la rueda abdominal se dibuja en las manos (ver figure)
     handles: '<path d="M80 92 L82 85 H92 L94 92" class="handle"/>',
+    wallR: '<rect x="88" y="0" width="8" height="92" rx="1.5" class="prop"/>',
+    track: '<rect x="-6" y="86" width="132" height="7" class="trackline"/><path d="M-6 89.5 H126" stroke="#f2f2f2" stroke-width=".5" stroke-dasharray="6 5" opacity=".5"/>',
     handlesL: '<path d="M43 92 L45 85 H55 L57 92" class="handle"/>',
     dbfloor: '<rect x="84" y="80" width="4" height="12" rx="1" class="prop"/><rect x="83" y="78" width="6" height="4" rx="1" class="dbw"/><rect x="83" y="89" width="6" height="4" rx="1" class="dbw"/>',
     bench: '<rect x="18" y="62" width="24" height="5" rx="1.5" class="prop"/><rect x="19" y="67" width="3.5" height="24" class="prop"/><rect x="37.5" y="67" width="3.5" height="24" class="prop"/>',

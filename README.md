@@ -115,6 +115,16 @@ Campañas **Noches de Medio Maratón** (8 semanas) y **Noches de Maratón** (12 
 - Ya incluidos en Contraataque, Pilar de Hierro (Operación Cumbre), Fuerza de Élite para Fondistas (Medio Maratón y Maratón), Noche C y Noche D.
 - Filtro 🛞 Con mi equipo.
 
+## Plan de mi coach
+
+Si tu entrenador te da un plan semanal por niveles, impórtalo como archivo `.json` (tipo `coach-plan`) desde **Misiones → 📋 Plan de mi coach**. La app:
+
+- Te sugiere tu nivel con tu tiempo del chequeo (1, 3 o 5 km) o te deja elegirlo.
+- Arma cada día con calentamiento, parte principal y vuelta a la calma: series de pista, fuerza, técnica, cuestas o descanso.
+- **🏟️ Pista / 🏠 Casa:** en casa las series se cambian por carrera o marcha en el sitio y las cuestas por subidas al escalón, con la misma duración.
+- **Condición del día:** *Bien*, *Cansado* (un tercio menos de volumen) o *Con molestia* (solo movilidad).
+- Marca con ✓ los días hechos. El plan se guarda solo en tu teléfono (y tu Drive o respaldo); no forma parte del código de la app.
+
 ## Tabata: Operación Invierno
 
 Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.

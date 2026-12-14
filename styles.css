@@ -640,3 +640,27 @@ input[type=range] { padding: 0; height: 32px; accent-color: var(--accent); backg
 .rank-list li.done { opacity: .55; }
 .rank-list li.cur { background: var(--accent-soft); border-radius: 10px; border-bottom-color: transparent; }
 .rank-list li.cur b { color: var(--accent); }
+
+.fig .trackline { fill: #8a3b2a; opacity: .55; }
+
+/* ---------- Plan de mi coach ---------- */
+.mycoach { border: 1px solid var(--accent); background: linear-gradient(160deg, var(--accent-soft), var(--card) 60%); }
+.mycoach .coach-title { font-size: 1.05rem; }
+.mycoach .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.mycoach .seg button { flex: 1; }
+.mt0 { margin-top: 0; }
+.cdot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.coach-plan, .plan-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; color: inherit; cursor: pointer; }
+.coach-plan span, .plan-opt span { display: flex; flex-direction: column; }
+.coach-plan small, .plan-opt small { font-size: .78rem; }
+.plan-opt.on { border-color: var(--accent); }
+.plan-list .plan-opt { margin: 0 0 6px; }
+.coach-today { background: var(--card-2); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.coach-today p { margin: 2px 0 8px; white-space: pre-line; }
+.coach-week { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; }
+.coach-week button { display: flex; gap: 10px; align-items: center; width: 100%; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; color: inherit; text-align: left; cursor: pointer; }
+.coach-week .grow { display: flex; flex-direction: column; }
+.coach-week li.cur button { border-color: var(--accent); }
+.coach-week .cw-d { width: 34px; text-align: center; font-size: .8rem; text-transform: capitalize; color: var(--muted); }
+.coach-week li.done .cw-d { color: #4ade80; font-weight: 700; font-size: 1rem; }
+label.file { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

@@ -53,13 +53,14 @@ const defaults = () => ({
   days: {},            // registro diario: { [AAAA-MM-DD]: { steps?, sleep?, water?, kcalIn? } }
   food: {},            // comidas: { [AAAA-MM-DD]: [{ id, meal, fid, name, portion, qty, unit, g, kcal, p, c, f, src }] }
   customFoods: [],     // alimentos propios y productos guardados de Open Food Facts
+  coach: null,         // plan de mi coach importado (privado): {data, plan, mode, cond, sets, done}
   settings: { sound: true, voice: true, theme: 'nebula', voiceRate: 0.85, voicePitch: 1 },
 });
 const normalize = (s) => {
   const d = defaults();
   return { ...d, ...s, profile: { ...d.profile, ...(s.profile || {}) }, settings: { ...d.settings, ...(s.settings || {}) },
     weights: s.weights || [], sessions: s.sessions || [], customRoutines: s.customRoutines || [], libExercises: s.libExercises || [],
-    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {}, food: s.food || {}, customFoods: s.customFoods || [] };
+    overrides: s.overrides || {}, programs: s.programs || {}, measures: s.measures || [], days: s.days || {}, food: s.food || {}, customFoods: s.customFoods || [], coach: s.coach || null };
 };
 function loadState() {
   try {
@@ -114,7 +115,7 @@ const kcalFor = (met, sec, kg = currentWeight()) => (met * 3.5 * kg / 200) * (se
 const exActiveSec = (ex, n) => (ex.type === 'time' ? n : n * (ex.secPerRep || 3)) * (ex.perSide ? 2 : 1);
 const withOverride = (r) => (state.overrides[r.id] ? { ...r, ...state.overrides[r.id] } : r);
 const allRoutines = () => [...state.customRoutines, ...window.ROUTINES.map(withOverride)];
-const findRoutine = (id) => { const r = state.customRoutines.find((x) => x.id === id) || window.ROUTINES.find((x) => x.id === id); return r ? withOverride(r) : undefined; };
+const findRoutine = (id) => { if (typeof COACH_R !== 'undefined' && COACH_R[id]) return COACH_R[id]; const r = state.customRoutines.find((x) => x.id === id) || window.ROUTINES.find((x) => x.id === id); return r ? withOverride(r) : undefined; };
 
 function routineEstimate(r) { // usa los mismos pasos que el reproductor
   let active = 0, kcal = 0, total = 0, rests = 0;
@@ -535,6 +536,7 @@ function renderEntrenar() {
   const cumbre = findProg('p-cumbre');
   view().innerHTML = `
     <div class="row between page-head"><h1>Misiones</h1><span class="streak-fire" title="Días seguidos entrenando">🔥 ${streak()}</span></div>
+    ${coachCardHtml()}
     <div class="hscroll prog-row">${PG.PROGRAMS.map(programCard).join('')}</div>
 
     <h2>Alto rendimiento <span class="badge-new">NUEVO</span></h2>
@@ -1171,6 +1173,7 @@ function saveSessionFromLog() {
     s.program = pid;
     state.programs[pid] = { day: Math.max(st.day, day + 1), log: [...(st.log || []), { day, date: s.date }], last: Date.now() };
   }
+  if (P.r.coachDate && state.coach) { s.coach = P.r.coachDate; state.coach.done = { ...(state.coach.done || {}), [P.r.coachDate]: true }; }
   state.sessions.push(s); save(); return s;
 }
 function finishWorkout() {
@@ -1378,6 +1381,7 @@ function mergeStates(a, b) { // a = local, b = remoto. Une registros de ambos.
     days: { ...(older.days || {}), ...(newer.days || {}) },
     food: (() => { const o = { ...(older.food || {}) }; Object.entries(newer.food || {}).forEach(([d, list]) => { o[d] = byKey(list, o[d] || [], 'id'); }); return o; })(),
     customFoods: byKey(newer.customFoods || [], older.customFoods || [], 'id'),
+    coach: newer.coach ? { ...newer.coach, done: { ...((older.coach || {}).done || {}), ...(newer.coach.done || {}) } } : null,
     overrides: { ...(older.overrides || {}), ...(newer.overrides || {}) },
     programs: (() => { const o = { ...(older.programs || {}) }; Object.entries(newer.programs || {}).forEach(([k, v]) => { const w = o[k]; o[k] = !w || v.day >= w.day ? v : w; }); return o; })(),
     updatedAt: Date.now() });
@@ -1528,7 +1532,7 @@ function onClick(ev) {
         <button class="btn ghost block" data-action="close">Cerrar</button>`);
     }
     case 'voice-test': { const was = state.settings.voice; state.settings.voice = true; say('Enlace establecido. Soy Dot. Siguiente ejercicio: sentadilla con salto, veinte segundos a tope.'); state.settings.voice = was; return; }
-    default: if (a && !nutAction(a, el)) dotAction(a, el);
+    default: if (a && !coachAction(a, el) && !nutAction(a, el)) dotAction(a, el);
   }
 }
 // Al abrir una ficha desde otra ventana, «atrás» vuelve a la ventana anterior
