@@ -69,7 +69,7 @@ function coachCardHtml() {
   const st = coachSt(), d = coachData();
   if (!d) return `<div class="card mycoach"><div class="row between"><h3>📋 Plan de mi coach</h3></div>
     <p class="muted small">¿Tu entrenador te da un plan por semana? Impórtalo y la app arma cada sesión con calentamiento, eligiendo tu nivel, cómo te sientes y si entrenas en pista o en casa.</p>
-    <label class="btn ghost small file">📥 Importar plan (.json)<input type="file" id="coach-import" accept="application/json,.json" hidden></label></div>`;
+    <label class="btn ghost small file">📥 Importar plan (.json)<input type="file" id="coach-import" accept="*/*" hidden></label> <button class="btn ghost small" data-action="coach-paste">📋 Pegar el plan</button></div>`;
   const p = coachPlan();
   const days = p ? p.days : [], t = todayStr();
   const today = days.find((x) => x.date === t) || days.find((x) => x.date > t) || days[days.length - 1];
@@ -114,18 +114,39 @@ function coachInfo() {
     <h3 class="xs-lbl">Tu condición</h3><p class="small">Cansado: un tercio menos de repeticiones. Con molestia: solo movilidad suave ese día.</p>
     <button class="btn ghost block" data-action="close">Cerrar</button>`);
 }
+function coachParse(t) {
+  t = String(t || '').replace(/^\uFEFF/, '').trim();
+  const i = t.indexOf('{'), k = t.lastIndexOf('}');
+  if (i < 0 || k < i) throw new Error('no contiene un plan (no hay datos JSON)');
+  let j = JSON.parse(t.slice(i, k + 1));
+  if (j && j.coach && j.coach.data) j = j.coach.data; // respaldo completo de la app
+  if (!j || j.type !== 'coach-plan' || !Array.isArray(j.plans) || !j.plans.length) throw new Error('el archivo no es un plan de coach');
+  return j;
+}
+function coachLoad(j) {
+  const old = state.coach || {};
+  state.coach = { ...old, data: j, plan: j.plans.some((p) => p.n === old.plan) ? old.plan : null, mode: old.mode || 'pista', cond: 'bien', done: old.done || {} };
+  Object.keys(COACH_R).forEach((k) => delete COACH_R[k]);
+  save(); closeModal(); render(); toast(`Plan importado: ${j.title || 'plan del coach'}`); if (!state.coach.plan) coachPick();
+}
 function coachImport(file) {
-  file.text().then((t) => {
-    const j = JSON.parse(t); if (j.type !== 'coach-plan' || !Array.isArray(j.plans)) throw new Error();
-    state.coach = { ...(state.coach || {}), data: j, plan: (state.coach && j.plans.some((p) => p.n === state.coach.plan)) ? state.coach.plan : null, mode: (state.coach && state.coach.mode) || 'pista', cond: 'bien', done: (state.coach && state.coach.done) || {} };
-    Object.keys(COACH_R).forEach((k) => delete COACH_R[k]);
-    save(); render(); toast(`Plan importado: ${j.title || 'plan del coach'}`); if (!state.coach.plan) coachPick();
-  }).catch(() => toast('Ese archivo no es un plan de coach válido'));
+  const fr = new FileReader(); // FileReader funciona también en WebView antiguos (file.text() no)
+  fr.onload = () => { try { coachLoad(coachParse(fr.result)); } catch (e) {
+    toast(`No pude leer «${file.name || 'archivo'}» (${Math.round((file.size || 0) / 1024)} KB): ${e.message || 'formato no válido'}`); } };
+  fr.onerror = () => toast('No pude abrir el archivo. Prueba con «Pegar el plan».');
+  fr.readAsText(file, 'utf-8');
+}
+function coachPaste() {
+  openModal(`<h2>Pegar el plan</h2><p class="muted small">Abre el archivo .json con cualquier visor de texto, cópialo completo y pégalo aquí.</p>
+    <textarea id="coach-paste" rows="8" style="width:100%" placeholder='{"type":"coach-plan", ...}'></textarea>
+    <button class="btn block" data-action="coach-paste-ok">Importar</button><button class="btn ghost block" data-action="close">Cancelar</button>`);
 }
 function coachAction(a, el) {
   const st = state.coach;
   switch (a) {
     case 'coach-pick': coachPick(); return true;
+    case 'coach-paste': coachPaste(); return true;
+    case 'coach-paste-ok': try { coachLoad(coachParse($('#coach-paste').value)); } catch (e) { toast('No se pudo: ' + e.message); } return true;
     case 'coach-suggest': coachSuggest(); return true;
     case 'coach-set': st.plan = +el.dataset.n; save(); closeModal(); render(); toast('Plan elegido'); return true;
     case 'coach-mode': st.mode = el.dataset.k; save(); render(); return true;
@@ -135,13 +156,14 @@ function coachAction(a, el) {
       const r = coachRoutine(day, st.mode || 'pista', st.cond || 'bien'); if (r) showRoutine(r.id, false, null); return true; }
     case 'coach-menu': openModal(`<h2>Plan de mi coach</h2>
       <label>Series de fuerza<select id="coach-sets"><option value="1" ${(st.sets || 1) === 1 ? 'selected' : ''}>1 serie</option><option value="2" ${st.sets === 2 ? 'selected' : ''}>2 series (si ya estás habituado)</option></select></label>
-      <label class="btn ghost block file">📥 Importar plan nuevo (otra semana)<input type="file" id="coach-import" accept="application/json,.json" hidden></label>
+      <label class="btn ghost block file">📥 Importar plan nuevo (otra semana)<input type="file" id="coach-import" accept="*/*" hidden></label>
+      <button class="btn ghost block" data-action="coach-paste">📋 Pegar el plan</button>
       <button class="btn ghost block danger" data-action="coach-remove">Quitar plan</button><button class="btn ghost block" data-action="close">Cerrar</button>`); return true;
     case 'coach-remove': if (confirm('¿Quitar el plan del coach de la app? Tus entrenos guardados se quedan.')) { state.coach = null; save(); closeModal(); render(); } return true;
   }
   return false;
 }
 document.addEventListener('change', (ev) => {
-  if (ev.target.id === 'coach-import' && ev.target.files[0]) coachImport(ev.target.files[0]);
+  if (ev.target.id === 'coach-import' && ev.target.files[0]) { coachImport(ev.target.files[0]); ev.target.value = ''; }
   if (ev.target.id === 'coach-sets') { state.coach.sets = +ev.target.value; Object.keys(COACH_R).forEach((k) => delete COACH_R[k]); save(); }
 });
