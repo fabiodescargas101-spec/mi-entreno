@@ -1,11 +1,11 @@
 // Permite usar la app sin conexión. Sube el número de versión cuando cambies archivos.
-const CACHE = 'mi-entreno-v25';
+const CACHE = 'mi-entreno-v26';
 const LIB = 'mi-entreno-biblioteca';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'exercises.js', 'programs.js', 'avatar.js', 'library.js', 'musclemap.js', 'foods.js', 'nutricion.js', 'dot.js', 'coach.js', 'vendor/zxing.min.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== LIB).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('mi-entreno-v') && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', (e) => {

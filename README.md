@@ -125,6 +125,14 @@ Si tu entrenador te da un plan semanal por niveles, impórtalo como archivo `.js
 - **Condición del día:** *Bien*, *Cansado* (un tercio menos de volumen) o *Con molestia* (solo movilidad).
 - Marca con ✓ los días hechos. El plan se guarda solo en tu teléfono (y tu Drive o respaldo); no forma parte del código de la app.
 
+## Mi Plato (app aparte para iPhone)
+
+En la carpeta `nutri/` hay una app solo de **comida, peso y medidas**, sin ejercicios: contador de calorías con la base de alimentos mexicanos y latinoamericanos, código de barras (Open Food Facts), foto del plato (Gemini, opcional), meta de calorías y macros, peso, medidas y % de grasa.
+
+- Dirección: `https://fabiodescargas101-spec.github.io/mi-entreno/nutri/`
+- En iPhone: ábrela en **Safari → Compartir → Agregar a pantalla de inicio**.
+- Los datos se guardan solo en el teléfono; en **Perfil → Guardar copia** se exporta un respaldo. También importa respaldos de Mi Entreno.
+
 ## Tabata: Operación Invierno
 
 Tabata HIIT sin equipo (20 s a tope y 10 s de descanso): sentadilla con salto, patadas frontales alternas, desplazamiento lateral, comba, abdominal con palmada y flexiones.

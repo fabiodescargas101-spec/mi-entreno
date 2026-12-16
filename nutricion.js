@@ -214,7 +214,7 @@ async function scanBarcode() {
     if ('BarcodeDetector' in window) {
       try { const bmp = await createImageBitmap(file); const r = await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] }).detect(bmp); code = r[0]?.rawValue || null; } catch (e) {}
     }
-    if (!code) await loadScript('vendor/zxing.min.js');
+    if (!code) await loadScript((window.NUT_BASE || '') + 'vendor/zxing.min.js');
     if (!code && window.ZXing) { const reader = new ZXing.BrowserMultiFormatReader(); const r = await reader.decodeFromImageUrl(url); code = r.getText(); }
     if (!code) throw new Error();
     offByCode(code.replace(/\D/g, '') || code);

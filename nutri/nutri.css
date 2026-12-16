@@ -1,0 +1,14 @@
+/* Ajustes propios de Mi Plato sobre los estilos de Mi Entreno */
+.miplato .top { padding-top: max(10px, env(safe-area-inset-top)); }
+.miplato .nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.nav3 button { flex: 1; }
+.meas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.meas { background: var(--card-2); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; }
+.meas small { color: var(--muted); font-size: .75rem; }
+.meas span { font-size: .8rem; font-weight: 700; }
+.meas span.down { color: #4ade80; } .meas span.up { color: #fb923c; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.spark { width: 100%; height: 70px; margin: 8px 0; display: block; }
+.mt0 { margin-top: 0; }
+label.file { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.log li { display: flex; gap: 8px; align-items: center; }
