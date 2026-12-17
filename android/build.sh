@@ -19,8 +19,9 @@ cp "$ROOT"/icons/* "$OUT/assets/www/icons/"
 cp "$ROOT"/vendor/zxing.min.js "$OUT/assets/www/vendor/"
 
 # 2) Java → dex
-mkdir -p "$OUT/obj"
-javac -nowarn --release 8 -cp "$JAR" -d "$OUT/obj" src/com/fabio/mientreno/*.java 2>&1 | grep -v "^warning\|^Note:\|^1 warning" || true
+mkdir -p "$OUT/obj" "$OUT/gen"
+aapt package -f -m -J "$OUT/gen" -M AndroidManifest.xml -S res -I "$JAR"   # genera R.java (widget)
+javac -nowarn --release 8 -cp "$JAR" -d "$OUT/obj" src/com/fabio/mientreno/*.java "$OUT"/gen/com/fabio/mientreno/R.java 2>&1 | grep -v "^warning\|^Note:\|^1 warning" || true
 dalvik-exchange --dex --min-sdk-version=24 --output="$OUT/classes.dex" "$OUT/obj"
 
 # 3) Empaquetar, alinear y firmar

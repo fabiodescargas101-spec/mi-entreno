@@ -125,6 +125,10 @@ Si tu entrenador te da un plan semanal por niveles, impórtalo como archivo `.js
 - **Condición del día:** *Bien*, *Cansado* (un tercio menos de volumen) o *Con molestia* (solo movilidad).
 - Marca con ✓ los días hechos. El plan se guarda solo en tu teléfono (y tu Drive o respaldo); no forma parte del código de la app.
 
+## Widget de Android
+
+La APK trae un widget **Mi Entreno · calorías de hoy**: gastadas (basal, día a día y entrenos), comidas contra tu meta, minutos de ejercicio, puntos cardio, agua, lo que te falta de peso y las barras de los últimos 7 días. Se actualiza cada vez que guardas algo en la app; el botón **+** abre *Registrar*. Para añadirlo: mantén pulsada la pantalla de inicio → **Widgets** → **Mi Entreno**.
+
 ## Mi Plato (app aparte para iPhone)
 
 En la carpeta `nutri/` hay una app solo de **comida, peso y medidas**, sin ejercicios: contador de calorías con la base de alimentos mexicanos y latinoamericanos, código de barras (Open Food Facts), foto del plato (Gemini, opcional), meta de calorías y macros, peso, medidas y % de grasa.

@@ -106,7 +106,27 @@ const Backup = {
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 addEventListener('pagehide', () => Backup.flush());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Backup.flush(); });
-function save() { state.updatedAt = Date.now(); persist(); Drive.schedulePush(); }
+function save() { state.updatedAt = Date.now(); persist(); Drive.schedulePush(); pushWidget(); }
+
+// ---------- Widget de Android (pantalla de inicio): resumen de calorías del día ----------
+let widgetT = 0;
+function widgetData() {
+  const days = Array.from({ length: 7 }, (_, i) => todayStr(new Date(Date.now() - (6 - i) * DAY)));
+  const c = dayCalories(), t = intakeTarget(), g = goalInfo(), ses = sessionsOn(todayStr());
+  const bmr = bmrNow(), factor = toNum(state.profile.activity) || 1.375;
+  return { date: todayStr(), name: state.profile.name || '',
+    out: c ? Math.round(c.total) : 0, bmr: c ? Math.round(c.bmr) : 0, neat: c ? Math.round(c.neat) : 0, ex: c ? Math.round(c.ex) : 0,
+    eaten: Math.round(eatenOn(todayStr())), target: t ? Math.round(t.target) : 0, base: bmr ? Math.round(bmr * factor) : 0, baseBmr: bmr ? Math.round(bmr) : 0,
+    min: Math.round(ses.reduce((a, x) => a + x.durationSec, 0) / 60), pts: Math.round(ses.reduce((a, x) => a + sessionPoints(x), 0)),
+    water: dayLog().water || 0, waterGoal: goalNum('waterGoal', 2000),
+    weight: g.hasGoal && !g.done ? `Te faltan ${num(g.remaining)} kg · ${num(g.current)} → ${num(g.goal)} kg` : g.current != null ? `Peso ${num(g.current)} kg` : '',
+    days: days.map((d) => { const x = dayCalories(d); return { d, out: x ? Math.round(x.total) : 0, eaten: Math.round(eatenOn(d)) }; }) };
+}
+function pushWidget(now) {
+  if (!NATIVE || !NATIVE.widget) return;
+  clearTimeout(widgetT); widgetT = setTimeout(() => { try { NATIVE.widget(JSON.stringify(widgetData())); } catch (e) {} }, now ? 0 : 800);
+}
+window.widgetAction = (a) => { if (a === 'log') { closeModal(); logMenu(); } else if (a === 'food') go('nutricion'); };
 
 // ============ Cálculos ============
 const sortedWeights = () => [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -1601,5 +1621,8 @@ document.addEventListener('visibilitychange', () => {
 registerLib();
 render();
 Backup.restoreIfEmpty();
+pushWidget(true);
+try { const wa = NATIVE && NATIVE.pendingAction && NATIVE.pendingAction(); if (wa) setTimeout(() => window.widgetAction(wa), 300); } catch (e) {}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushWidget(true); });
 if (sync.connected) { Drive.setStatus(Drive.validToken() ? 'ok' : 'auth'); if (Drive.validToken()) Drive.syncNow(false); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

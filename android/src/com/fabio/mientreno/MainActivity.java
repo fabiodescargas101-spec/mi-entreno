@@ -31,6 +31,8 @@ import java.util.Locale;
 
 /** Mi Entreno: la app web dentro de un WebView, con respaldo automático, voz y cámara. */
 public class MainActivity extends Activity {
+    static final String EXTRA_ACTION = "widget_action";
+    private String pendingAction;
     private static final int REQ_FILE = 7;
     private static final String DOWNLOADS = "content://media/external/downloads";
     private static final String BACKUP_NAME = "mi-entreno-respaldo.json";
@@ -91,8 +93,16 @@ public class MainActivity extends Activity {
             }
         });
 
+        pendingAction = getIntent() != null ? getIntent().getStringExtra(EXTRA_ACTION) : null;
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) { // botón «+» del widget con la app ya abierta
+        super.onNewIntent(intent);
+        String a = intent.getStringExtra(EXTRA_ACTION);
+        if (a != null && web != null) web.evaluateJavascript("window.widgetAction && window.widgetAction('" + a.replaceAll("[^a-z]", "") + "')", null);
     }
 
     @Override
@@ -233,6 +243,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stopSpeaking() { if (ttsReady) tts.stop(); }
+
+        @JavascriptInterface
+        public void widget(String json) { // resumen del día para el widget de la pantalla de inicio
+            getSharedPreferences(ResumenWidget.PREFS, MODE_PRIVATE).edit().putString(ResumenWidget.KEY, json).apply();
+            try { ResumenWidget.refresh(MainActivity.this); } catch (Exception e) { /* sin widget */ }
+        }
+
+        @JavascriptInterface
+        public String pendingAction() { String a = pendingAction; pendingAction = null; return a; }
 
         @JavascriptInterface
         public void keepAwake(final boolean on) {
