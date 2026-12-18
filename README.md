@@ -129,6 +129,10 @@ Si tu entrenador te da un plan semanal por niveles, impórtalo como archivo `.js
 
 La APK trae un widget **Mi Entreno · calorías de hoy**: gastadas (basal, día a día y entrenos), comidas contra tu meta, minutos de ejercicio, puntos cardio, agua, lo que te falta de peso y las barras de los últimos 7 días. Se actualiza cada vez que guardas algo en la app; el botón **+** abre *Registrar*. Para añadirlo: mantén pulsada la pantalla de inicio → **Widgets** → **Mi Entreno**.
 
+## Fitbit / Pixel Watch (Health Connect)
+
+En la APK (Android 14 o más reciente), **Ajustes → ⌚ Fitbit / Pixel Watch → Conectar** pide permisos de solo lectura de Health Connect y trae pasos, distancia, calorías activas, sueño, entrenamientos (con calorías, distancia y pulso) y peso. Antes hay que activar en la app Fitbit: *Ajustes de la app → Health Connect*. Se sincroniza al abrir la app (cada 10 min como máximo) o con *Sincronizar ahora*.
+
 ## Mi Plato (app aparte para iPhone)
 
 En la carpeta `nutri/` hay una app solo de **comida, peso y medidas**, sin ejercicios: contador de calorías con la base de alimentos mexicanos y latinoamericanos, código de barras (Open Food Facts), foto del plato (Gemini, opcional), meta de calorías y macros, peso, medidas y % de grasa.

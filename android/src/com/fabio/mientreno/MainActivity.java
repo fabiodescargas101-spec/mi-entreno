@@ -32,6 +32,7 @@ import java.util.Locale;
 /** Mi Entreno: la app web dentro de un WebView, con respaldo automático, voz y cámara. */
 public class MainActivity extends Activity {
     static final String EXTRA_ACTION = "widget_action";
+    private static final int REQ_HEALTH = 9;
     private String pendingAction;
     private static final int REQ_FILE = 7;
     private static final String DOWNLOADS = "content://media/external/downloads";
@@ -94,8 +95,20 @@ public class MainActivity extends Activity {
         });
 
         pendingAction = getIntent() != null ? getIntent().getStringExtra(EXTRA_ACTION) : null;
+        if (getIntent() != null && "android.intent.action.VIEW_PERMISSION_USAGE".equals(getIntent().getAction())) pendingAction = "health";
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    private void jsCall(String fn, String arg) {
+        if (web != null) web.evaluateJavascript("window." + fn + " && window." + fn + "(" + arg + ")", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req != REQ_HEALTH) return;
+        int n = 0; for (int r : res) if (r == android.content.pm.PackageManager.PERMISSION_GRANTED) n++;
+        jsCall("healthPerm", String.valueOf(n));
     }
 
     @Override
@@ -248,6 +261,40 @@ public class MainActivity extends Activity {
         public void widget(String json) { // resumen del día para el widget de la pantalla de inicio
             getSharedPreferences(ResumenWidget.PREFS, MODE_PRIVATE).edit().putString(ResumenWidget.KEY, json).apply();
             try { ResumenWidget.refresh(MainActivity.this); } catch (Exception e) { /* sin widget */ }
+        }
+
+        // ----- Health Connect (Fitbit / Pixel Watch) -----
+        @JavascriptInterface
+        public boolean healthAvailable() { return HealthSync.available(MainActivity.this); }
+
+        @JavascriptInterface
+        public int healthGranted() {
+            int n = 0;
+            for (String p : HealthSync.PERMS) if (checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED) n++;
+            return n;
+        }
+
+        @JavascriptInterface
+        public void healthConnect() {
+            runOnUiThread(new Runnable() { public void run() {
+                try { requestPermissions(HealthSync.PERMS, REQ_HEALTH); } catch (Exception e) { jsCall("healthPerm", "-1"); }
+            } });
+        }
+
+        @JavascriptInterface
+        public void healthSettings() {
+            runOnUiThread(new Runnable() { public void run() {
+                try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName())); }
+                catch (Exception e) { try { startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")); } catch (Exception e2) { /* nada */ } }
+            } });
+        }
+
+        @JavascriptInterface
+        public void healthSync(final int days) {
+            new Thread(new Runnable() { public void run() {
+                final String json = HealthSync.read(MainActivity.this, Math.max(1, Math.min(30, days)));
+                runOnUiThread(new Runnable() { public void run() { jsCall("healthResult", org.json.JSONObject.quote(json)); } });
+            } }).start();
         }
 
         @JavascriptInterface

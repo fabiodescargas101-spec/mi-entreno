@@ -126,7 +126,83 @@ function pushWidget(now) {
   if (!NATIVE || !NATIVE.widget) return;
   clearTimeout(widgetT); widgetT = setTimeout(() => { try { NATIVE.widget(JSON.stringify(widgetData())); } catch (e) {} }, now ? 0 : 800);
 }
-window.widgetAction = (a) => { if (a === 'log') { closeModal(); logMenu(); } else if (a === 'food') go('nutricion'); };
+window.widgetAction = (a) => { if (a === 'log') { closeModal(); logMenu(); } else if (a === 'food') go('nutricion'); else if (a === 'health') healthInfo(); };
+
+// ---------- Fitbit / Pixel Watch vía Health Connect (solo en la app de Android 14+) ----------
+const HC_KEY = 'mientreno:salud:v1';
+let hc = (() => { try { return JSON.parse(localStorage.getItem(HC_KEY)) || {}; } catch (e) { return {}; } })(); // { on, last, lastMsg }
+const saveHc = () => { try { localStorage.setItem(HC_KEY, JSON.stringify(hc)); } catch (e) {} };
+const hcAvailable = () => { try { return !!(NATIVE && NATIVE.healthAvailable && NATIVE.healthAvailable()); } catch (e) { return false; } };
+const HC_TYPES = { RUNNING: 'correr', RUNNING_TREADMILL: 'correr', WALKING: 'caminar', HIKING: 'cerro', BIKING: 'bici', BIKING_STATIONARY: 'bici', SWIMMING_POOL: 'nadar', SWIMMING_OPEN_WATER: 'nadar',
+  STAIR_CLIMBING: 'escaleras', STAIR_CLIMBING_MACHINE: 'escaleras', STRENGTH_TRAINING: 'gym', WEIGHTLIFTING: 'gym', CALISTHENICS: 'gym', HIGH_INTENSITY_INTERVAL_TRAINING: 'gym', BOOT_CAMP: 'gym', EXERCISE_CLASS: 'gym',
+  YOGA: 'yoga', PILATES: 'yoga', STRETCHING: 'yoga', GUIDED_BREATHING: 'yoga', SOCCER: 'futbol', ELLIPTICAL: 'otro' };
+function healthSync(manual) {
+  if (!hcAvailable()) { if (manual) toast('Health Connect necesita Android 14 o más reciente'); return; }
+  if (!manual && hc.last && Date.now() - hc.last < 10 * 60000) return;
+  hc.busy = true; if (manual) toast('Leyendo datos del reloj…');
+  try { NATIVE.healthSync(hc.last ? 7 : 30); } catch (e) { hc.busy = false; }
+}
+window.healthPerm = (n) => {
+  if (n > 0) { hc.on = true; saveHc(); toast(`Permisos concedidos (${n}). Sincronizando…`); healthSync(true); }
+  else { toast('Sin permisos. Ábrelos en Health Connect → Permisos de apps → Mi Entreno'); }
+  if (tab === 'ajustes') render();
+};
+window.healthResult = (json) => {
+  hc.busy = false;
+  let r; try { r = JSON.parse(json); } catch (e) { r = { ok: false, error: 'respuesta no válida' }; }
+  if (!r.ok) { hc.lastMsg = `Error: ${r.error || 'desconocido'}`; saveHc(); if (tab === 'ajustes') render(); return toast('No se pudo leer Health Connect: ' + (r.error || '')); }
+  let nDays = 0, nSes = 0, nW = 0;
+  Object.entries(r.days || {}).forEach(([d, x]) => {
+    const patch = {};
+    if (x.steps > 0) patch.steps = x.steps;
+    if (x.sleepMin >= 60) patch.sleep = Math.round(x.sleepMin / 6) / 10;
+    if (x.activeKcal > 0) patch.watchKcal = x.activeKcal;
+    if (x.km > 0) patch.watchKm = x.km;
+    if (Object.keys(patch).length) { setDay(d, patch); nDays++; }
+  });
+  const kg = currentWeight();
+  (r.sessions || []).forEach((x) => {
+    const start = new Date(x.start), end = new Date(x.end), min = (end - start) / 60000; if (!(min >= 3)) return;
+    const id = 'hc-' + x.id;
+    const manual = state.sessions.find((o) => o.id !== id && !String(o.id).startsWith('hc-') && Math.abs(new Date(o.date) - start) < 15 * 60000);
+    if (manual) return; // ya lo registraste a mano o con la app
+    const a = ACT[HC_TYPES[x.type] || 'otro'] || ACT.otro;
+    let met = a.met; const y = toNum(state.profile.birthYear), maxHr = y ? 220 - (new Date().getFullYear() - y) : 190;
+    if (x.hr) { const pct = x.hr / maxHr; met = pct >= 0.77 ? Math.max(met, 7) : pct >= 0.64 ? clamp(met, 3.5, 6.9) : Math.min(met, 3.4); }
+    const kcal = x.kcal || Math.round(kcalFor(met, min * 60, kg));
+    if (x.kcal) met = clamp(x.kcal / (3.5 * kg / 200 * min), 2, 16);
+    const s = { id, date: start.toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${x.title || a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''} · ⌚`,
+      durationSec: Math.round(min * 60), activeSec: Math.round(min * 60), kcal, xp: Math.round(Math.min(kcal, 800) + 25), met: Math.round(met * 10) / 10,
+      activity: { type: a.id, km: x.km || undefined, watchKcal: x.kcal || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: 1, note: 'Importado del reloj (Health Connect)', src: 'watch' }, exercises: [] };
+    const i = state.sessions.findIndex((o) => o.id === id);
+    if (i >= 0) state.sessions[i] = { ...state.sessions[i], ...s, xp: state.sessions[i].xp }; else { state.sessions.push(s); nSes++; }
+  });
+  state.sessions.sort((x, y) => x.date.localeCompare(y.date));
+  (r.weights || []).forEach((w) => { if (w.kg > 20 && !state.weights.some((x) => x.date === w.date)) { state.weights.push({ date: w.date, kg: w.kg }); nW++; } });
+  hc.last = Date.now(); hc.on = true;
+  hc.lastMsg = `${nDays} días actualizados${nSes ? ` · ${nSes} entrenos nuevos` : ''}${nW ? ` · ${nW} pesos` : ''}${r.errors && r.errors.length ? ` · sin acceso a: ${r.errors.map((e) => e.split(':')[0]).join(', ')}` : ''}`;
+  saveHc(); save(); render();
+  if (nSes || nW) toast(`⌚ Reloj: ${hc.lastMsg}`);
+};
+function healthCardHtml() {
+  if (!NATIVE) return '';
+  const av = hcAvailable(), granted = av && NATIVE.healthGranted ? NATIVE.healthGranted() : 0;
+  return `<div class="card"><h3>⌚ Fitbit / Pixel Watch</h3>
+    <p class="muted small">Trae de <b>Health Connect</b> tus pasos, sueño, entrenamientos (con calorías, distancia y pulso del reloj) y tu peso. Solo lectura: la app no escribe nada en tu cuenta.</p>
+    ${!av ? '<p class="warn-text small">Necesita Android 14 o más reciente con Health Connect.</p>'
+      : granted ? `<p class="small">✅ Conectado (${granted} permisos) · última lectura: ${hc.last ? new Date(hc.last).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca'}${hc.lastMsg ? `<br><span class="muted">${esc(hc.lastMsg)}</span>` : ''}</p>
+        <div class="row"><button class="btn" data-action="hc-sync">🔄 Sincronizar ahora</button><button class="btn ghost" data-action="hc-settings">Permisos</button></div>`
+      : `<button class="btn" data-action="hc-connect">Conectar Health Connect</button>
+        <p class="muted small">Antes, en la app <b>Fitbit</b>: tu foto → <b>Ajustes de la app</b> → <b>Health Connect</b> → actívalo para compartir tus datos.</p>`}
+    <button class="link" data-action="hc-info">¿Qué datos se usan?</button></div>`;
+}
+function healthInfo() {
+  openModal(`<h2>Datos del reloj</h2><p>Mi Entreno lee de Health Connect, solo en tu teléfono:</p>
+    <ul class="small"><li><b>Pasos y distancia</b>: para tu gasto «día a día» y el widget.</li><li><b>Sueño</b>: horas por noche, para la recuperación.</li>
+    <li><b>Entrenamientos</b> con calorías activas, distancia y pulso: se añaden a tu historial (puntos cardio, XP y calorías).</li><li><b>Peso</b>: si lo registras en Fitbit o en una báscula.</li></ul>
+    <p class="muted small">No se envía nada a internet ni se escribe en Health Connect. Puedes quitar los permisos cuando quieras en Health Connect.</p>
+    <button class="btn ghost block" data-action="close">Cerrar</button>`);
+}
 
 // ============ Cálculos ============
 const sortedWeights = () => [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -1069,6 +1145,7 @@ function renderAjustes() {
       <label>Tono de la voz: <b id="vp-l">${num(+s.voicePitch || 1, 2)}</b><input type="range" id="voice-pitch" min="0.6" max="1.4" step="0.05" value="${+s.voicePitch || 1}"></label>
       <button type="button" class="btn ghost small" data-action="voice-test">🔊 Probar voz</button>
     </div>
+    ${healthCardHtml()}
     ${NATIVE ? `<div class="card"><h3>Respaldo automático</h3>
       <p>✅ Tus datos se guardan dentro de la app y, cada vez que cambias algo, en el archivo <b>Descargas/mi-entreno-respaldo.json</b> de tu teléfono.</p>
       <p class="muted small">Si desinstalas la app o cambias de teléfono, instala la app y usa <b>Importar archivo</b> con ese respaldo. Google no permite iniciar sesión en Drive dentro de una app como esta; si quieres el respaldo en la nube, sube ese archivo a tu Drive.</p></div>` : `<div class="card"><h3>Google Drive</h3>
@@ -1470,6 +1547,10 @@ function onClick(ev) {
       state.sessions = state.sessions.filter((o) => o.id !== s.id).concat([s]);
       save(); closeModal(); render(); toast(`${actEdit ? 'Actualizado' : 'Guardado'}: ${x.a.name} · ${x.kcal} kcal · +${s.xp} XP`); actEdit = null; return;
     }
+    case 'hc-connect': try { NATIVE.healthConnect(); } catch (e) { toast('No disponible'); } return;
+    case 'hc-sync': return healthSync(true);
+    case 'hc-settings': try { NATIVE.healthSettings(); } catch (e) {} return;
+    case 'hc-info': return healthInfo();
     case 'save-measure': {
       const date = $('#m-date').value || todayStr(), m = { date };
       document.querySelectorAll('[data-m]').forEach((i) => { const v = toNum(i.value); if (v) m[i.dataset.m] = v; });
@@ -1623,6 +1704,7 @@ render();
 Backup.restoreIfEmpty();
 pushWidget(true);
 try { const wa = NATIVE && NATIVE.pendingAction && NATIVE.pendingAction(); if (wa) setTimeout(() => window.widgetAction(wa), 300); } catch (e) {}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushWidget(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushWidget(true); else if (hc.on) healthSync(false); });
+if (hc.on) setTimeout(() => healthSync(false), 1500);
 if (sync.connected) { Drive.setStatus(Drive.validToken() ? 'ok' : 'auth'); if (Drive.validToken()) Drive.syncNow(false); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
