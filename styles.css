@@ -664,3 +664,4 @@ input[type=range] { padding: 0; height: 32px; accent-color: var(--accent); backg
 .coach-week .cw-d { width: 34px; text-align: center; font-size: .8rem; text-transform: capitalize; color: var(--muted); }
 .coach-week li.done .cw-d { color: #4ade80; font-weight: 700; font-size: 1rem; }
 label.file { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 8px; font-size: .92rem; margin: 4px 0; } .check input { width: auto; margin: 0; }

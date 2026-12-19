@@ -184,17 +184,18 @@ public class HealthSync {
                     try { hr = readAll(hcm, "HeartRateRecord", s0, s1); } catch (Throwable t) { /* sin permiso de pulso */ }
                     JSONObject o = new JSONObject();
                     o.put("id", String.valueOf(call(call(r, "getMetadata"), "getId")));
+                    String src = origin(r); o.put("src", src);
                     o.put("start", s0.toString()); o.put("end", s1.toString());
                     int type = ((Number) call(r, "getExerciseType")).intValue();
                     o.put("type", names.containsKey(type) ? names.get(type) : String.valueOf(type));
                     Object title = call(r, "getTitle"); if (title != null) o.put("title", title.toString());
                     double kc = 0, m = 0;
-                    for (Object c : cal) kc += overlap(c, s0, s1) * ((Number) call(call(c, "getEnergy"), "getInCalories")).doubleValue() / 1000.0;
-                    for (Object d : dis) m += overlap(d, s0, s1) * ((Number) call(call(d, "getDistance"), "getInMeters")).doubleValue();
+                    for (Object c : cal) if (src.equals(origin(c))) kc += overlap(c, s0, s1) * ((Number) call(call(c, "getEnergy"), "getInCalories")).doubleValue() / 1000.0;
+                    for (Object d : dis) if (src.equals(origin(d))) m += overlap(d, s0, s1) * ((Number) call(call(d, "getDistance"), "getInMeters")).doubleValue();
                     if (kc > 0) o.put("kcal", Math.round(kc));
                     if (m > 0) o.put("km", Math.round(m / 10.0) / 100.0);
                     long sum = 0, n = 0, max = 0;
-                    for (Object h : hr) for (Object smp : (List<?>) call(h, "getSamples")) {
+                    for (Object h : hr) if (src.equals(origin(h))) for (Object smp : (List<?>) call(h, "getSamples")) {
                         Instant t = (Instant) call(smp, "getTime");
                         if (t.isBefore(s0) || t.isAfter(s1)) continue;
                         long bpm = ((Number) call(smp, "getBeatsPerMinute")).longValue(); sum += bpm; n++; max = Math.max(max, bpm);
@@ -223,6 +224,11 @@ public class HealthSync {
             try { out.put("ok", false); out.put("error", msg(t)); } catch (Exception e) { /* nada */ }
         }
         return out.toString();
+    }
+
+    /** Paquete de la app que escribió el registro (Zepp, Fitbit, Google Fit…). */
+    private static String origin(Object rec) {
+        try { return String.valueOf(call(call(call(rec, "getMetadata"), "getDataOrigin"), "getPackageName")); } catch (Throwable t) { return ""; }
     }
 
     /** Fracción de un registro de intervalo (calorías, distancia) que cae dentro del entrenamiento. */

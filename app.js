@@ -132,15 +132,35 @@ window.widgetAction = (a) => { if (a === 'log') { closeModal(); logMenu(); } els
 const HC_KEY = 'mientreno:salud:v1';
 let hc = (() => { try { return JSON.parse(localStorage.getItem(HC_KEY)) || {}; } catch (e) { return {}; } })(); // { on, last, lastMsg }
 const saveHc = () => { try { localStorage.setItem(HC_KEY, JSON.stringify(hc)); } catch (e) {} };
+if (hc.on && !hc.v2) { hc.v2 = true; hc.last = 0; } // 2.8: relee 30 días para limpiar entrenos mezclados de varias fuentes
 const hcAvailable = () => { try { return !!(NATIVE && NATIVE.healthAvailable && NATIVE.healthAvailable()); } catch (e) { return false; } };
 const HC_TYPES = { RUNNING: 'correr', RUNNING_TREADMILL: 'correr', WALKING: 'caminar', HIKING: 'cerro', BIKING: 'bici', BIKING_STATIONARY: 'bici', SWIMMING_POOL: 'nadar', SWIMMING_OPEN_WATER: 'nadar',
   STAIR_CLIMBING: 'escaleras', STAIR_CLIMBING_MACHINE: 'escaleras', STRENGTH_TRAINING: 'gym', WEIGHTLIFTING: 'gym', CALISTHENICS: 'gym', HIGH_INTENSITY_INTERVAL_TRAINING: 'gym', BOOT_CAMP: 'gym', EXERCISE_CLASS: 'gym',
   YOGA: 'yoga', PILATES: 'yoga', STRETCHING: 'yoga', GUIDED_BREATHING: 'yoga', SOCCER: 'futbol', ELLIPTICAL: 'otro' };
+// Apps que escriben en Health Connect. Orden por defecto para entrenamientos: relojes deportivos primero, el teléfono al final.
+const HC_SOURCES = [['com.huami.watch.hmwatchmanager', 'Zepp (Amazfit)'], ['com.garmin.android.apps.connectmobile', 'Garmin Connect'], ['com.fitbit.FitbitMobile', 'Fitbit / Pixel Watch'],
+  ['com.google.android.apps.fitbit', 'Fitbit / Pixel Watch'], ['com.samsung.android.app.health', 'Samsung Health'], ['com.sec.android.app.shealth', 'Samsung Health'], ['com.strava', 'Strava'],
+  ['com.coros.coros', 'COROS'], ['fi.polar.polarflow', 'Polar Flow'], ['com.xiaomi.wearable', 'Mi Fitness'], ['com.huawei.health', 'Huawei Salud'],
+  ['com.google.android.apps.fitness', 'Google Fit (teléfono)'], ['com.google.android.apps.healthdata', 'Health Connect']];
+const srcName = (p) => (HC_SOURCES.find((x) => x[0] === p) || [0, p ? p.split('.').slice(-2).join('.') : 'desconocida'])[1];
+const srcRank = (p) => { if (hc.prefer && p === hc.prefer) return -1; const i = HC_SOURCES.findIndex((x) => x[0] === p); return i < 0 ? 50 : i; };
+function hcPick(list) { // una sola versión de cada entrenamiento: la de la fuente preferida
+  const ign = hc.ignore || {};
+  const sorted = list.filter((x) => !ign[x.src]).sort((a, b) => srcRank(a.src) - srcRank(b.src) || new Date(a.start) - new Date(b.start));
+  const kept = [];
+  sorted.forEach((x) => {
+    const a0 = +new Date(x.start), a1 = +new Date(x.end);
+    const clash = kept.some((k) => { const b0 = +new Date(k.start), b1 = +new Date(k.end); const ov = Math.min(a1, b1) - Math.max(a0, b0); return ov > 0.3 * Math.min(a1 - a0, b1 - b0) || Math.abs(a0 - b0) < 10 * 60000; });
+    if (!clash) kept.push(x);
+  });
+  return kept;
+}
 function healthSync(manual) {
   if (!hcAvailable()) { if (manual) toast('Health Connect necesita Android 14 o más reciente'); return; }
   if (!manual && hc.last && Date.now() - hc.last < 10 * 60000) return;
   hc.busy = true; if (manual) toast('Leyendo datos del reloj…');
-  try { NATIVE.healthSync(hc.last ? 7 : 30); } catch (e) { hc.busy = false; }
+  hc.reqDays = hc.last ? 7 : 30;
+  try { NATIVE.healthSync(hc.reqDays); } catch (e) { hc.busy = false; }
 }
 window.healthPerm = (n) => {
   if (n > 0) { hc.on = true; saveHc(); toast(`Permisos concedidos (${n}). Sincronizando…`); healthSync(true); }
@@ -161,7 +181,14 @@ window.healthResult = (json) => {
     if (Object.keys(patch).length) { setDay(d, patch); nDays++; }
   });
   const kg = currentWeight();
-  (r.sessions || []).forEach((x) => {
+  const all = r.sessions || [];
+  hc.sources = hc.sources || {}; all.forEach((x) => { hc.sources[x.src || ''] = (hc.sources[x.src || ''] || 0) + 1; });
+  const kept = hcPick(all), keepIds = new Set(kept.map((x) => 'hc-' + x.id));
+  const from = Date.now() - (hc.reqDays || 30) * DAY;
+  const before = state.sessions.length;
+  state.sessions = state.sessions.filter((o) => !String(o.id).startsWith('hc-') || new Date(o.date) < from || keepIds.has(o.id)); // quita duplicados de otras fuentes
+  const nDrop = before - state.sessions.length;
+  kept.forEach((x) => {
     const start = new Date(x.start), end = new Date(x.end), min = (end - start) / 60000; if (!(min >= 3)) return;
     const id = 'hc-' + x.id;
     const manual = state.sessions.find((o) => o.id !== id && !String(o.id).startsWith('hc-') && Math.abs(new Date(o.date) - start) < 15 * 60000);
@@ -173,14 +200,14 @@ window.healthResult = (json) => {
     if (x.kcal) met = clamp(x.kcal / (3.5 * kg / 200 * min), 2, 16);
     const s = { id, date: start.toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${x.title || a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''} · ⌚`,
       durationSec: Math.round(min * 60), activeSec: Math.round(min * 60), kcal, xp: Math.round(Math.min(kcal, 800) + 25), met: Math.round(met * 10) / 10,
-      activity: { type: a.id, km: x.km || undefined, watchKcal: x.kcal || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: 1, note: 'Importado del reloj (Health Connect)', src: 'watch' }, exercises: [] };
+      activity: { type: a.id, km: x.km || undefined, watchKcal: x.kcal || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: 1, note: `Importado de ${srcName(x.src)} (Health Connect)`, src: x.src || 'watch' }, exercises: [] };
     const i = state.sessions.findIndex((o) => o.id === id);
     if (i >= 0) state.sessions[i] = { ...state.sessions[i], ...s, xp: state.sessions[i].xp }; else { state.sessions.push(s); nSes++; }
   });
   state.sessions.sort((x, y) => x.date.localeCompare(y.date));
   (r.weights || []).forEach((w) => { if (w.kg > 20 && !state.weights.some((x) => x.date === w.date)) { state.weights.push({ date: w.date, kg: w.kg }); nW++; } });
   hc.last = Date.now(); hc.on = true;
-  hc.lastMsg = `${nDays} días actualizados${nSes ? ` · ${nSes} entrenos nuevos` : ''}${nW ? ` · ${nW} pesos` : ''}${r.errors && r.errors.length ? ` · sin acceso a: ${r.errors.map((e) => e.split(':')[0]).join(', ')}` : ''}`;
+  hc.lastMsg = `${nDays} días actualizados${nSes ? ` · ${nSes} entrenos nuevos` : ''}${nDrop ? ` · ${nDrop} duplicados quitados` : ''}${nW ? ` · ${nW} pesos` : ''}${r.errors && r.errors.length ? ` · sin acceso a: ${r.errors.map((e) => e.split(':')[0]).join(', ')}` : ''}`;
   saveHc(); save(); render();
   if (nSes || nW) toast(`⌚ Reloj: ${hc.lastMsg}`);
 };
@@ -191,7 +218,12 @@ function healthCardHtml() {
     <p class="muted small">Trae de <b>Health Connect</b> tus pasos, sueño, entrenamientos (con calorías, distancia y pulso del reloj) y tu peso. Solo lectura: la app no escribe nada en tu cuenta.</p>
     ${!av ? '<p class="warn-text small">Necesita Android 14 o más reciente con Health Connect.</p>'
       : granted ? `<p class="small">✅ Conectado (${granted} permisos) · última lectura: ${hc.last ? new Date(hc.last).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca'}${hc.lastMsg ? `<br><span class="muted">${esc(hc.lastMsg)}</span>` : ''}</p>
-        <div class="row"><button class="btn" data-action="hc-sync">🔄 Sincronizar ahora</button><button class="btn ghost" data-action="hc-settings">Permisos</button></div>`
+        <div class="row"><button class="btn" data-action="hc-sync">🔄 Sincronizar ahora</button><button class="btn ghost" data-action="hc-settings">Permisos</button></div>
+        ${Object.keys(hc.sources || {}).length ? `<h3 class="xs-lbl">Fuente de tus entrenamientos</h3>
+        <p class="muted small mt0">Si un mismo entreno llega de varias apps, solo se guarda el de tu fuente preferida. Desmarca las que no quieras usar (por ejemplo, el teléfono).</p>
+        <label>Reloj principal<select id="hc-prefer"><option value="">Automático (relojes deportivos primero)</option>${Object.keys(hc.sources).map((p) => `<option value="${esc(p)}" ${hc.prefer === p ? 'selected' : ''}>${esc(srcName(p))}</option>`).join('')}</select></label>
+        ${Object.keys(hc.sources).map((p) => `<label class="check"><input type="checkbox" data-hc-src="${esc(p)}" ${(hc.ignore || {})[p] ? '' : 'checked'}> Usar entrenos de ${esc(srcName(p))}</label>`).join('')}` : ''}
+        <p class="muted small">Pasos y distancia del día los decide Health Connect según su orden de prioridad (Health Connect → Datos y acceso → Actividad → Pasos → Prioridad de las apps). Pon tu reloj arriba.</p>`
       : `<button class="btn" data-action="hc-connect">Conectar Health Connect</button>
         <p class="muted small">Antes, en la app <b>Fitbit</b>: tu foto → <b>Ajustes de la app</b> → <b>Health Connect</b> → actívalo para compartir tus datos.</p>`}
     <button class="link" data-action="hc-info">¿Qué datos se usan?</button></div>`;
@@ -1677,6 +1709,13 @@ document.addEventListener('input', (ev) => {
     pickQuery = ev.target.value; const pos = ev.target.selectionStart; renderDraft();
     const n = $('#pick-q'); n.focus(); n.setSelectionRange(pos, pos);
   }
+});
+document.addEventListener('change', (ev) => { // fuentes de Health Connect: al cambiar, relee 30 días y quita duplicados
+  const t = ev.target;
+  if (t.id === 'hc-prefer') { hc.prefer = t.value || null; }
+  else if (t.dataset && t.dataset.hcSrc != null) { hc.ignore = hc.ignore || {}; if (t.checked) delete hc.ignore[t.dataset.hcSrc]; else hc.ignore[t.dataset.hcSrc] = true; }
+  else return;
+  hc.last = 0; saveHc(); healthSync(true);
 });
 document.addEventListener('change', (ev) => {
   const f = ev.target.closest('#profile-form');
