@@ -290,9 +290,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void healthSync(final int days) {
+        public void healthSync(final int days) { healthSync2(days, ""); }
+
+        @JavascriptInterface
+        public void healthSync2(final int days, final String stepsSrc) {
             new Thread(new Runnable() { public void run() {
-                final String json = HealthSync.read(MainActivity.this, Math.max(1, Math.min(30, days)));
+                final String json = HealthSync.read(MainActivity.this, Math.max(1, Math.min(30, days)), stepsSrc == null ? "" : stepsSrc);
                 runOnUiThread(new Runnable() { public void run() { jsCall("healthResult", org.json.JSONObject.quote(json)); } });
             } }).start();
         }

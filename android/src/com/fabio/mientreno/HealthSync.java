@@ -126,7 +126,9 @@ public class HealthSync {
     private static String day(Instant t, ZoneId z) { return t.atZone(z).toLocalDate().toString(); }
 
     /** Devuelve un JSON con días (pasos, calorías activas, distancia, sueño), entrenamientos y pesos. */
-    static String read(Context ctx, int days) {
+    static String read(Context ctx, int days) { return read(ctx, days, ""); }
+
+    static String read(Context ctx, int days, String stepsSrc) {
         JSONObject out = new JSONObject();
         try {
             Object hcm = manager(ctx);
@@ -155,6 +157,33 @@ public class HealthSync {
                     Object m = call(g, "get", dist); if (m != null) o.put("km", Math.round(((Number) call(m, "getInMeters")).doubleValue() / 10.0) / 100.0);
                 }
             } catch (Throwable t) { errors.add("pasos: " + msg(t)); }
+
+            // Pasos y distancia solo de la app elegida (p. ej. el Pixel Watch), si la elegiste
+            if (stepsSrc != null && !stepsSrc.isEmpty()) try {
+                Object lb = newObj(P + "LocalTimeRangeFilter$Builder");
+                call(lb, "setStartTime", start.atStartOfDay()); call(lb, "setEndTime", LocalDateTime.now());
+                Object steps = field(P + "datatypes.StepsRecord", "STEPS_COUNT_TOTAL"), dist = field(P + "datatypes.DistanceRecord", "DISTANCE_TOTAL");
+                Object rb = newObj(P + "AggregateRecordsRequest$Builder", call(lb, "build"));
+                call(rb, "addAggregationType", steps); call(rb, "addAggregationType", dist);
+                Object ob = newObj(P + "datatypes.DataOrigin$Builder"); call(ob, "setPackageName", stepsSrc);
+                call(rb, "addDataOriginsFilter", call(ob, "build"));
+                List<?> groups = (List<?>) await(hcm, "aggregateGroupByPeriod", call(rb, "build"), Period.ofDays(1));
+                for (Object g : groups) {
+                    String d = ((LocalDateTime) call(g, "getStartTime")).toLocalDate().toString();
+                    JSONObject o = dmap.containsKey(d) ? dmap.get(d) : new JSONObject(); dmap.put(d, o);
+                    o.remove("steps"); o.remove("km");
+                    Object st = call(g, "get", steps); if (st != null) o.put("steps", ((Number) st).longValue());
+                    Object m = call(g, "get", dist); if (m != null) o.put("km", Math.round(((Number) call(m, "getInMeters")).doubleValue() / 10.0) / 100.0);
+                }
+            } catch (Throwable t) { errors.add("pasos de la fuente elegida: " + msg(t)); }
+
+            // Apps que escriben pasos (para elegir de cuál tomarlos)
+            JSONArray stepSrcs = new JSONArray();
+            try {
+                java.util.Set<String> seen = new java.util.LinkedHashSet<String>();
+                for (Object r : readAll(hcm, "StepsRecord", b.minusSeconds(86400L * 2), b)) seen.add(origin(r));
+                for (String x : seen) if (!x.isEmpty()) stepSrcs.put(x);
+            } catch (Throwable t) { /* nada */ }
 
             // Sueño: une sesiones que se traslapan y lo asigna al día en que despiertas
             try {
@@ -189,9 +218,12 @@ public class HealthSync {
                     int type = ((Number) call(r, "getExerciseType")).intValue();
                     o.put("type", names.containsKey(type) ? names.get(type) : String.valueOf(type));
                     Object title = call(r, "getTitle"); if (title != null) o.put("title", title.toString());
-                    double kc = 0, m = 0;
-                    for (Object c : cal) if (src.equals(origin(c))) kc += overlap(c, s0, s1) * ((Number) call(call(c, "getEnergy"), "getInCalories")).doubleValue() / 1000.0;
-                    for (Object d : dis) if (src.equals(origin(d))) m += overlap(d, s0, s1) * ((Number) call(call(d, "getDistance"), "getInMeters")).doubleValue();
+                    // Una misma app puede guardar dos series a la vez (la del entreno y la de todo el día):
+                    // en cada tramo de tiempo se toma la serie mayor, no la suma.
+                    List<double[]> ci = new ArrayList<double[]>(), di = new ArrayList<double[]>();
+                    for (Object c : cal) if (src.equals(origin(c))) ci.add(span(c, ((Number) call(call(c, "getEnergy"), "getInCalories")).doubleValue() / 1000.0));
+                    for (Object d : dis) if (src.equals(origin(d))) di.add(span(d, ((Number) call(call(d, "getDistance"), "getInMeters")).doubleValue()));
+                    double kc = maxSum(ci, s0, s1), m = maxSum(di, s0, s1);
                     if (kc > 0) o.put("kcal", Math.round(kc));
                     if (m > 0) o.put("km", Math.round(m / 10.0) / 100.0);
                     long sum = 0, n = 0, max = 0;
@@ -218,6 +250,7 @@ public class HealthSync {
 
             JSONObject dj = new JSONObject();
             for (Map.Entry<String, JSONObject> e : dmap.entrySet()) dj.put(e.getKey(), e.getValue());
+            out.put("stepSources", stepSrcs);
             out.put("ok", true); out.put("days", dj); out.put("sessions", ses); out.put("weights", w);
             if (!errors.isEmpty()) out.put("errors", new JSONArray(errors));
         } catch (Throwable t) {
@@ -229,6 +262,32 @@ public class HealthSync {
     /** Paquete de la app que escribió el registro (Zepp, Fitbit, Google Fit…). */
     private static String origin(Object rec) {
         try { return String.valueOf(call(call(call(rec, "getMetadata"), "getDataOrigin"), "getPackageName")); } catch (Throwable t) { return ""; }
+    }
+
+    private static double[] span(Object rec, double value) throws Exception {
+        return new double[]{((Instant) call(rec, "getStartTime")).toEpochMilli(), ((Instant) call(rec, "getEndTime")).toEpochMilli(), value};
+    }
+
+    /** Suma dentro del entreno tomando, en cada tramo, el registro con mayor ritmo (evita contar dos veces series paralelas). */
+    static double maxSum(List<double[]> recs, Instant s0, Instant s1) {
+        double lo = s0.toEpochMilli(), hi = s1.toEpochMilli();
+        java.util.TreeSet<Double> cuts = new java.util.TreeSet<Double>(); cuts.add(lo); cuts.add(hi);
+        List<double[]> inst = new ArrayList<double[]>(); double instMax = 0;
+        for (double[] r : recs) {
+            if (r[1] <= r[0]) { if (r[0] >= lo && r[0] <= hi) instMax = Math.max(instMax, r[2]); continue; }
+            if (r[1] <= lo || r[0] >= hi) continue;
+            cuts.add(Math.max(lo, r[0])); cuts.add(Math.min(hi, r[1])); inst.add(r);
+        }
+        double total = 0; Double prev = null;
+        for (Double c : cuts) {
+            if (prev != null && c > prev) {
+                double best = 0;
+                for (double[] r : inst) if (r[0] <= prev && r[1] >= c) best = Math.max(best, r[2] / (r[1] - r[0]));
+                total += best * (c - prev);
+            }
+            prev = c;
+        }
+        return Math.max(total, instMax);
     }
 
     /** Fracción de un registro de intervalo (calorías, distancia) que cae dentro del entrenamiento. */

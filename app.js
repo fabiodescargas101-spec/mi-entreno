@@ -132,7 +132,7 @@ window.widgetAction = (a) => { if (a === 'log') { closeModal(); logMenu(); } els
 const HC_KEY = 'mientreno:salud:v1';
 let hc = (() => { try { return JSON.parse(localStorage.getItem(HC_KEY)) || {}; } catch (e) { return {}; } })(); // { on, last, lastMsg }
 const saveHc = () => { try { localStorage.setItem(HC_KEY, JSON.stringify(hc)); } catch (e) {} };
-if (hc.on && !hc.v2) { hc.v2 = true; hc.last = 0; } // 2.8: relee 30 días para limpiar entrenos mezclados de varias fuentes
+if (hc.on && !hc.v3) { hc.v2 = hc.v3 = true; hc.last = 0; } // 2.9: relee 30 días para corregir distancias y calorías duplicadas
 const hcAvailable = () => { try { return !!(NATIVE && NATIVE.healthAvailable && NATIVE.healthAvailable()); } catch (e) { return false; } };
 const HC_TYPES = { RUNNING: 'correr', RUNNING_TREADMILL: 'correr', WALKING: 'caminar', HIKING: 'cerro', BIKING: 'bici', BIKING_STATIONARY: 'bici', SWIMMING_POOL: 'nadar', SWIMMING_OPEN_WATER: 'nadar',
   STAIR_CLIMBING: 'escaleras', STAIR_CLIMBING_MACHINE: 'escaleras', STRENGTH_TRAINING: 'gym', WEIGHTLIFTING: 'gym', CALISTHENICS: 'gym', HIGH_INTENSITY_INTERVAL_TRAINING: 'gym', BOOT_CAMP: 'gym', EXERCISE_CLASS: 'gym',
@@ -142,6 +142,17 @@ const HC_SOURCES = [['com.huami.watch.hmwatchmanager', 'Zepp (Amazfit)'], ['com.
   ['com.google.android.apps.fitbit', 'Fitbit / Pixel Watch'], ['com.samsung.android.app.health', 'Samsung Health'], ['com.sec.android.app.shealth', 'Samsung Health'], ['com.strava', 'Strava'],
   ['com.coros.coros', 'COROS'], ['fi.polar.polarflow', 'Polar Flow'], ['com.xiaomi.wearable', 'Mi Fitness'], ['com.huawei.health', 'Huawei Salud'],
   ['com.google.android.apps.fitness', 'Google Fit (teléfono)'], ['com.google.android.apps.healthdata', 'Health Connect']];
+function hcType(x, min) { // tipo de actividad: el del reloj, o por el nombre que le puso la app, o por la velocidad
+  const t = (x.title || '').toLowerCase();
+  const byTitle = /bici|cicl|bike|cycl|mtb|ruta/.test(t) ? 'bici' : /trail/.test(t) ? 'trail' : /sender|hik|trek|monta|cerro/.test(t) ? 'cerro'
+    : /corr|carrera|run|trote/.test(t) ? 'correr' : /camin|walk|marcha/.test(t) ? 'caminar' : /nad|swim/.test(t) ? 'nadar' : /fuerza|pesas|gym|strength/.test(t) ? 'gym' : null;
+  const byType = HC_TYPES[x.type];
+  if (byType && byType !== 'otro') return byType;
+  if (byTitle) return byTitle;
+  const kmh = x.km && min ? x.km / (min / 60) : 0;
+  return kmh >= 17 ? 'bici' : kmh >= 7.5 ? 'correr' : kmh >= 3 ? 'caminar' : 'otro';
+}
+const srcShort = (p) => srcName(p).replace(/ \(.*\)$/, '').split(' / ')[0];
 const srcName = (p) => (HC_SOURCES.find((x) => x[0] === p) || [0, p ? p.split('.').slice(-2).join('.') : 'desconocida'])[1];
 const srcRank = (p) => { if (hc.prefer && p === hc.prefer) return -1; const i = HC_SOURCES.findIndex((x) => x[0] === p); return i < 0 ? 50 : i; };
 function hcPick(list) { // una sola versión de cada entrenamiento: la de la fuente preferida
@@ -160,7 +171,7 @@ function healthSync(manual) {
   if (!manual && hc.last && Date.now() - hc.last < 10 * 60000) return;
   hc.busy = true; if (manual) toast('Leyendo datos del reloj…');
   hc.reqDays = hc.last ? 7 : 30;
-  try { NATIVE.healthSync(hc.reqDays); } catch (e) { hc.busy = false; }
+  try { if (NATIVE.healthSync2) NATIVE.healthSync2(hc.reqDays, hc.stepsSrc || ''); else NATIVE.healthSync(hc.reqDays); } catch (e) { hc.busy = false; }
 }
 window.healthPerm = (n) => {
   if (n > 0) { hc.on = true; saveHc(); toast(`Permisos concedidos (${n}). Sincronizando…`); healthSync(true); }
@@ -182,6 +193,7 @@ window.healthResult = (json) => {
   });
   const kg = currentWeight();
   const all = r.sessions || [];
+  if (r.stepSources) hc.stepSources = r.stepSources;
   hc.sources = hc.sources || {}; all.forEach((x) => { hc.sources[x.src || ''] = (hc.sources[x.src || ''] || 0) + 1; });
   const kept = hcPick(all), keepIds = new Set(kept.map((x) => 'hc-' + x.id));
   const from = Date.now() - (hc.reqDays || 30) * DAY;
@@ -193,12 +205,13 @@ window.healthResult = (json) => {
     const id = 'hc-' + x.id;
     const manual = state.sessions.find((o) => o.id !== id && !String(o.id).startsWith('hc-') && Math.abs(new Date(o.date) - start) < 15 * 60000);
     if (manual) return; // ya lo registraste a mano o con la app
-    const a = ACT[HC_TYPES[x.type] || 'otro'] || ACT.otro;
+    const a = ACT[hcType(x, min)] || ACT.otro;
+    const old = state.sessions.find((o) => o.id === id); if (old && old.activity && old.activity.edited) return; // lo corregiste a mano
     let met = a.met; const y = toNum(state.profile.birthYear), maxHr = y ? 220 - (new Date().getFullYear() - y) : 190;
     if (x.hr) { const pct = x.hr / maxHr; met = pct >= 0.77 ? Math.max(met, 7) : pct >= 0.64 ? clamp(met, 3.5, 6.9) : Math.min(met, 3.4); }
     const kcal = x.kcal || Math.round(kcalFor(met, min * 60, kg));
     if (x.kcal) met = clamp(x.kcal / (3.5 * kg / 200 * min), 2, 16);
-    const s = { id, date: start.toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${x.title || a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''} · ⌚`,
+    const s = { id, date: start.toISOString(), routineId: 'act-' + a.id, routineName: `${a.icon} ${a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''} · ⌚ ${srcShort(x.src)}`,
       durationSec: Math.round(min * 60), activeSec: Math.round(min * 60), kcal, xp: Math.round(Math.min(kcal, 800) + 25), met: Math.round(met * 10) / 10,
       activity: { type: a.id, km: x.km || undefined, watchKcal: x.kcal || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: 1, note: `Importado de ${srcName(x.src)} (Health Connect)`, src: x.src || 'watch' }, exercises: [] };
     const i = state.sessions.findIndex((o) => o.id === id);
@@ -223,7 +236,9 @@ function healthCardHtml() {
         <p class="muted small mt0">Si un mismo entreno llega de varias apps, solo se guarda el de tu fuente preferida. Desmarca las que no quieras usar (por ejemplo, el teléfono).</p>
         <label>Reloj principal<select id="hc-prefer"><option value="">Automático (relojes deportivos primero)</option>${Object.keys(hc.sources).map((p) => `<option value="${esc(p)}" ${hc.prefer === p ? 'selected' : ''}>${esc(srcName(p))}</option>`).join('')}</select></label>
         ${Object.keys(hc.sources).map((p) => `<label class="check"><input type="checkbox" data-hc-src="${esc(p)}" ${(hc.ignore || {})[p] ? '' : 'checked'}> Usar entrenos de ${esc(srcName(p))}</label>`).join('')}` : ''}
-        <p class="muted small">Pasos y distancia del día los decide Health Connect según su orden de prioridad (Health Connect → Datos y acceso → Actividad → Pasos → Prioridad de las apps). Pon tu reloj arriba.</p>`
+        <h3 class="xs-lbl">Pasos y distancia del día</h3>
+        <label>Tomar de<select id="hc-steps"><option value="">Automático (prioridad de Health Connect)</option>${[...new Set([...(hc.stepSources || []), ...(hc.stepsSrc ? [hc.stepsSrc] : [])])].map((p) => `<option value="${esc(p)}" ${hc.stepsSrc === p ? 'selected' : ''}>${esc(srcName(p))}</option>`).join('')}</select></label>
+        <p class="muted small mt0">Por ejemplo: pasos del Pixel Watch y entrenos del Zepp. Si tu app no aparece, sincroniza después de que haya contado pasos hoy.</p>`
       : `<button class="btn" data-action="hc-connect">Conectar Health Connect</button>
         <p class="muted small">Antes, en la app <b>Fitbit</b>: tu foto → <b>Ajustes de la app</b> → <b>Health Connect</b> → actívalo para compartir tus datos.</p>`}
     <button class="link" data-action="hc-info">¿Qué datos se usan?</button></div>`;
@@ -1575,7 +1590,7 @@ function onClick(ev) {
       const note = $('#a-note').value.trim();
       const s = { id: actEdit || uid(), date: startAt.toISOString(), routineId: 'act-' + x.a.id, routineName: `${x.a.icon} ${x.a.name}${x.km ? ` · ${num(x.km, 2)} km` : ''}${x.gain ? ` · +${num(x.gain, 0)} m` : ''}`,
         durationSec: Math.round(x.min * 60), activeSec: Math.round(x.min * 60), kcal: x.kcal, xp: Math.round(Math.min(x.kcal, 800) + 25), met: Math.round(x.met * 10) / 10,
-        activity: { type: x.a.id, km: x.km || undefined, gain: x.gain || undefined, watchKcal: x.wk || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: x.eff, note: note || undefined }, exercises: [] };
+        activity: { edited: actEdit && String(actEdit).startsWith('hc-') ? true : undefined, src: actEdit ? ((state.sessions.find((o) => o.id === actEdit) || {}).activity || {}).src : undefined, type: x.a.id, km: x.km || undefined, gain: x.gain || undefined, watchKcal: x.wk || undefined, hr: x.hr || undefined, hrMax: x.hrMax || undefined, eff: x.eff, note: note || undefined }, exercises: [] };
       state.sessions = state.sessions.filter((o) => o.id !== s.id).concat([s]);
       save(); closeModal(); render(); toast(`${actEdit ? 'Actualizado' : 'Guardado'}: ${x.a.name} · ${x.kcal} kcal · +${s.xp} XP`); actEdit = null; return;
     }
@@ -1713,6 +1728,7 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => { // fuentes de Health Connect: al cambiar, relee 30 días y quita duplicados
   const t = ev.target;
   if (t.id === 'hc-prefer') { hc.prefer = t.value || null; }
+  else if (t.id === 'hc-steps') { hc.stepsSrc = t.value || null; }
   else if (t.dataset && t.dataset.hcSrc != null) { hc.ignore = hc.ignore || {}; if (t.checked) delete hc.ignore[t.dataset.hcSrc]; else hc.ignore[t.dataset.hcSrc] = true; }
   else return;
   hc.last = 0; saveHc(); healthSync(true);
