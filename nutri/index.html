@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es" data-theme="nebula">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi Plato</title>
+  <meta name="description" content="Contador de calorías con alimentos mexicanos y latinoamericanos, peso y medidas.">
+  <meta name="theme-color" content="#04060c">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mi Plato">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="nutri.css">
+</head>
+<body class="miplato">
+  <header class="top">
+    <div class="brand"><img src="icons/icon-192.png" alt="" width="26" height="26"> Mi Plato</div>
+  </header>
+  <main id="view"></main>
+  <nav class="nav nav3">
+    <button data-tab="nutricion"><span>🥗</span>Comida</button>
+    <button data-tab="cuerpo"><span>📏</span>Cuerpo</button>
+    <button data-tab="perfil"><span>👤</span>Perfil</button>
+  </nav>
+  <div id="modal" class="modal" role="dialog" aria-modal="true"><div class="sheet" id="modal-body"></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="../foods.js"></script>
+  <script src="../nutricion.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
