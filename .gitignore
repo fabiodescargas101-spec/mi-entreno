@@ -1,1 +1,4 @@
 mi-entreno.zip
+
+# Clave de firma de la APK: nunca al repositorio público
+android/*.keystore
