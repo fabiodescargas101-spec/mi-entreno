@@ -25,9 +25,9 @@ function coachRoutine(day, mode, cond) {
   const scale = (n) => Math.max(1, Math.round(n * (tired ? 0.67 : 1)));
   const art = [{ ex: 'arm-circles', n: 20 }, { ex: 'leg-swing', n: 8 }, { ex: 'cat-cow', n: 20 }];
   const easyEx = casa ? 'march-in-place' : walkPlan ? 'walk-recovery' : 'jog-easy';
-  const warmMin = p.warmMin || (walkPlan ? 5 : 10);
+  const warmMin = day.warmMin || p.warmMin || (walkPlan ? 5 : 10);
   const warmup = [...art, { ex: easyEx, n: warmMin * 60 }];
-  if (!walkPlan && p.strides && day.kind === 'intervalos') for (let i = 0; i < (tired ? 2 : p.strides); i++) warmup.push({ ex: casa ? 'high-knees' : 'strides', n: casa ? 15 : 20 }, { ex: casa ? 'march-in-place' : 'walk-recovery', n: 40 });
+  if (!walkPlan && p.strides && day.kind === 'intervalos' && day.strides !== 0) for (let i = 0; i < (tired ? 2 : p.strides); i++) warmup.push({ ex: casa ? 'high-knees' : 'strides', n: casa ? 15 : 20 }, { ex: casa ? 'march-in-place' : 'walk-recovery', n: 40 });
   const stretch = [{ ex: 'quad-stretch', n: 30 }, { ex: 'hamstring-stretch', n: 30 }, { ex: 'down-dog', n: 30 }, { ex: 'hip-flexor-stretch', n: 30 }];
   const coolEasy = { ex: easyEx, n: (walkPlan ? warmMin : 5) * 60 };
   let r = { id, level: walkPlan ? 1 : p.levelN || 2, rest: 0, rounds: 1, ability: 'sprint', tags: ['coach'], coachDate: day.date, desc: day.text, outdoor: !casa && ['intervalos', 'cuestas'].includes(day.kind) };
@@ -42,7 +42,7 @@ function coachRoutine(day, mode, cond) {
     let onEx = day.onEx || (day.kind === 'cuestas' ? 'hill-150' : 'track-400');
     let offEx = day.offEx || 'walk-recovery';
     if (casa) { // misma duración y esfuerzo sin salir de casa
-      onEx = ({ 'track-400': 'run-in-place', 'track-200': 'high-knees', 'hill-150': 'step-up', 'power-hike': 'step-up', 'walk-fast': 'march-in-place', 'jog-easy': 'run-in-place', 'walk-recovery': 'march-in-place' })[onEx] || onEx;
+      onEx = ({ 'track-600': 'run-in-place', 'fartlek-fast': 'run-in-place', 'track-400': 'run-in-place', 'track-200': 'high-knees', 'hill-150': 'step-up', 'power-hike': 'step-up', 'walk-fast': 'march-in-place', 'jog-easy': 'run-in-place', 'walk-recovery': 'march-in-place' })[onEx] || onEx;
       offEx = ({ 'walk-recovery': 'march-in-place', 'jog-easy': 'march-in-place' })[offEx] || offEx;
     }
     r = { ...r, name: title, rounds: reps, items: [{ ex: onEx, t: on }, { ex: offEx, n: off }], warmup, cooldown: [coolEasy, ...stretch] };
@@ -50,6 +50,14 @@ function coachRoutine(day, mode, cond) {
     const list = (p.strength && p.strength[day.routine]) || [];
     const pre = p.strengthPre ? [{ ex: casa || walkPlan ? 'march-in-place' : 'jog-easy', n: p.strengthPre * 60 }] : [{ ex: 'march-in-place', n: 240 }];
     r = { ...r, name: title, ability: 'lock', rest: 60, rounds: tired ? 1 : (state.coach.sets || 1), outdoor: false, items: list.map((it) => ({ ex: it.ex, n: scale(it.n) })), warmup: [...art, ...pre], cooldown: walkPlan ? [{ ex: 'march-in-place', n: 120 }, ...stretch.slice(0, 2)] : [{ ex: 'march-in-place', n: 300 }, ...stretch] };
+  } else if (day.kind === 'continuo') { // trote o caminata continua (recuperación, trote suave)
+    const min = Math.max(5, Math.round((day.minutes || 30) * (tired ? 0.67 : 1)));
+    const ex = casa ? (day.easy ? 'march-in-place' : 'run-in-place') : day.onEx || (day.easy ? 'recovery-run' : 'jog-easy');
+    r = { ...r, name: title, outdoor: !casa, items: [{ ex, n: min * 60 }], warmup: art, cooldown: stretch };
+  } else if (day.kind === 'estiramientos') {
+    const base = [{ ex: 'calf-raise', n: 10 }, { ex: 'quad-stretch', n: 30 }, { ex: 'hamstring-stretch', n: 30 }, { ex: 'figure-four', n: 30 }, { ex: 'hip-flexor-stretch', n: 30 }, { ex: 'cat-cow', n: 40 }, { ex: 'child-pose', n: 40 }, { ex: 'down-dog', n: 30 }];
+    const per = base.reduce((a, it) => a + (EX[it.ex].type === 'time' ? it.n * (EX[it.ex].perSide ? 2 : 1) : it.n * (EX[it.ex].secPerRep || 3)) + 10, 0);
+    r = { ...r, name: title, ability: 'shield', rest: 10, outdoor: false, rounds: clamp(Math.round((day.minutes || 25) * 60 / per), 1, 4), items: base, warmup: art.slice(0, 2) };
   } else if (day.kind === 'tecnica') {
     const base = walkPlan ? [{ ex: 'cat-cow', n: 40 }, { ex: 'arm-circles', n: 30 }, { ex: 'march-in-place', n: 60 }, { ex: 'leg-swing', n: 10 }, { ex: 'thoracic-rotation', n: 6 }, { ex: 'calf-raise', n: 12 }]
       : [{ ex: 'cat-cow', n: 40 }, { ex: 'arm-circles', n: 30 }, { ex: 'march-in-place', n: 60 }, { ex: 'a-skip', n: 20 }, { ex: 'leg-swing', n: 10 }, { ex: 'butt-kicks', n: 20 }, { ex: 'thoracic-rotation', n: 6 }, { ex: 'calf-raise', n: 12 }];

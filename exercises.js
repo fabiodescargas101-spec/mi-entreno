@@ -431,6 +431,9 @@ window.EXERCISES = [
     tip: 'Muñecas rectas y cómodas: buena opción si te duelen en el suelo.' },
 
   // ---------- PISTA, CAMINATA Y FUERZA BÁSICA (para planes de coach) ----------
+  { id: 'track-600', name: 'Serie de 600 m', groups: ['Cardio', 'Piernas'], level: 2, met: 11.0, type: 'time', n: 200, outdoor: true,
+    steps: ['Vuelta y media a la pista (600 m) al ritmo o esfuerzo indicado.', 'Esfuerzo uniforme: la última parte debe salir igual que la primera.', 'Al terminar, recupera parado o caminando lo indicado.'],
+    tip: 'No debes terminar exhausto: si pierdes técnica, baja el ritmo o quita una repetición.' },
   { id: 'track-400', name: 'Serie de 400 m', groups: ['Cardio', 'Piernas'], level: 2, met: 11.0, type: 'time', n: 120, outdoor: true,
     steps: ['Una vuelta a la pista (400 m) al ritmo o esfuerzo indicado.', 'Ritmo uniforme toda la vuelta: no salgas más rápido de lo planeado.', 'Al terminar, recupera parado o caminando lo indicado.'],
     tip: 'Si no puedes mantener el ritmo con buena técnica, reduce el ritmo o las repeticiones.' },

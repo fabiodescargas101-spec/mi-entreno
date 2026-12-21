@@ -253,7 +253,7 @@
     'walk-fast': ['walkA', 'walkB', 'trail'], 'march-in-place': ['marchA', 'stand', 'marchB', 'stand'], 'standing-ham-curl': ['stand', 'kickA'],
     'bottle-curl': ['curlDown', 'curlUp', 'db'], 'one-arm-row': ['rowDown', 'rowUpArm', 'db', 'chairR'], 'front-raise': ['curlDown', 'raiseFront', 'db'], 'diagonal-raise': ['curlDown', 'raiseDiag', 'db'],
     'db-floor-press': ['pressDown', 'pressUp', 'db'], 'seated-knee-raise': ['chairSit', 'chairKnee', 'chair'], 'wall-pushup': ['wallPushA', 'wallPushB', 'wallR'], 'wall-plank': ['wallPushA', 'wallPushA', 'wallR'],
-    'track-400': ['runA', 'runB', 'track'], 'track-200': ['sprintA', 'sprintB', 'track'], 'hill-150': ['sprintA', 'sprintB', 'hill'], 'chair-squat': ['stand', 'squat', 'chair'],
+    'track-400': ['runA', 'runB', 'track'], 'track-600': ['runA', 'runB', 'track'], 'track-200': ['sprintA', 'sprintB', 'track'], 'hill-150': ['sprintA', 'sprintB', 'hill'], 'chair-squat': ['stand', 'squat', 'chair'],
     'ab-wheel-kneel': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-oblique': ['wheelIn', 'wheelOut', 'wheel'], 'ab-wheel-standing': ['wheelStandIn', 'wheelStandOut', 'wheel'],
     'handle-pushup': ['handlePush', 'handleDown', 'handles'], 'handle-tuck-hold': ['tuckHold', 'tuckHold2', 'handlesL'], 'handle-lsit': ['lsit', 'lsit2', 'handlesL'],
     'handle-pike-pushup': ['pikeUp', 'pikeDown', 'handles'], 'handle-plank': ['handlePush', 'handlePush', 'handles'], 'copenhagen-plank': ['sidePlank', 'sidePlank2', 'bench'], 'soleus-raise': ['wallSit', 'wallSit2', 'wall'], 'step-down': ['stepB', 'stepA', 'step'], 'chair-hops': ['chairHopA', 'chairHopB', 'chairR'],
