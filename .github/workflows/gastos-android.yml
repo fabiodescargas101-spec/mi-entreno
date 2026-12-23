@@ -1,0 +1,41 @@
+# Prueba Mis Gastos y crea el APK de Android con el widget.
+name: Mis Gastos (Android)
+on:
+  push:
+    paths: ['gastos/**', 'gastos-android/**', '.github/workflows/gastos-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test gastos/tests/core.test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: gradle -p gastos-android --no-daemon testReleaseUnitTest assembleRelease
+      - run: cp gastos-android/app/build/outputs/apk/release/app-release.apk mis-gastos.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: mis-gastos-apk, path: mis-gastos.apk }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: widget-capturas, path: gastos-android/app/build/widget, if-no-files-found: ignore }
+  # En main, deja el APK en la sección Releases para descargarlo desde el teléfono
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: mis-gastos-apk }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view mis-gastos >/dev/null 2>&1 || gh release create mis-gastos --target "$GITHUB_SHA" --title "Mis Gastos para Android" --notes "Descarga mis-gastos.apk en tu teléfono y ábrelo para instalarlo o actualizarlo."
+          gh release upload mis-gastos mis-gastos.apk --clobber

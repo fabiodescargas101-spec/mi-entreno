@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teal">#0E4A4F</color>
+    <color name="surface">#161D1F</color>
+    <color name="ink">#ECF1F1</color>
+    <color name="muted">#A0ADAF</color>
+    <color name="track">#2B3537</color>
+    <color name="bad">#FF9A9A</color>
+    <color name="warn">#FFD27A</color>
+    <color name="on_bad">#FF9A9A</color>
+    <color name="bad_bg">#3A1A1B</color>
+    <color name="on_warn">#FFD27A</color>
+    <color name="warn_bg">#35290F</color>
+    <color name="efectivo">#00A888</color>
+    <color name="debito">#338CED</color>
+    <color name="credito">#E76624</color>
+</resources>

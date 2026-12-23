@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+// La app web de ../gastos se empaqueta tal cual dentro del APK
+def web = tasks.register('copiarWeb', Sync) {
+    from(rootProject.file('../gastos')) { exclude 'tests/**', 'sw.js', 'manifest.webmanifest' }
+    into layout.buildDirectory.dir('web/gastos')
+}
+
+android {
+    namespace 'com.misgastos.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.misgastos.app'
+        minSdk 29
+        targetSdk 36
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.0.$versionCode"
+    }
+    // Firma fija para que cada APK nuevo actualice al anterior sin perder los datos.
+    signingConfigs { debug { storeFile file('../firma-personal.jks'); storePassword 'misgastos'; keyAlias 'misgastos'; keyPassword 'misgastos' } }
+    buildTypes { release { signingConfig signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDir layout.buildDirectory.dir('web') } }
+    testOptions { unitTests { includeAndroidResources = true } }
+}
+tasks.named('preBuild') { dependsOn web }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

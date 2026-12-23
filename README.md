@@ -4,6 +4,8 @@ App personal de ejercicios en casa: rutinas con temporizador, control de peso, c
 
 No necesita servidor ni base de datos: son archivos estáticos (HTML, CSS y JS).
 
+> En este repositorio también está **[Mis Gastos](gastos/README.md)**, una app aparte para controlar gastos y límites, con widget para Android.
+
 ## Qué incluye
 
 - **Hoy**: cuántos kg te faltan, % de progreso, tu ritmo real (kg/semana) y la fecha estimada en la que llegarás a tu meta.

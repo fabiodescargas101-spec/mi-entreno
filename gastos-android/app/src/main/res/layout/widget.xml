@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/total" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Mis Gastos" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/add" android:layout_width="wrap_content" android:layout_height="36dp" android:background="@drawable/add_bg" android:contentDescription="Añadir gasto" android:gravity="center" android:paddingHorizontal="14dp" android:text="+ Gasto" android:textColor="#14191A" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+        <TextView android:id="@+id/name0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:text="Efectivo" android:textColor="@color/ink" android:textSize="13sp" />
+        <TextView android:id="@+id/text0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/bar0" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_efectivo" android:visibility="visible" />
+    <ProgressBar android:id="@+id/bad0" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_bad" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+        <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:text="Débito" android:textColor="@color/ink" android:textSize="13sp" />
+        <TextView android:id="@+id/text1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/bar1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_debito" android:visibility="visible" />
+    <ProgressBar android:id="@+id/bad1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_bad" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+        <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:text="Crédito" android:textColor="@color/ink" android:textSize="13sp" />
+        <TextView android:id="@+id/text2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/bar2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_credito" android:visibility="visible" />
+    <ProgressBar android:id="@+id/bad2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/bar_bad" android:visibility="gone" />
+    <TextView android:id="@+id/alert" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:ellipsize="end" android:maxLines="2" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:text="Abre la app para empezar" android:textColor="@color/muted" android:textSize="13sp" />
+</LinearLayout>

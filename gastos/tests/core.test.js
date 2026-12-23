@@ -1,0 +1,46 @@
+// node --test gastos/tests/core.test.js
+const test = require('node:test'), assert = require('node:assert/strict'), C = require('../core.js');
+const st = (o = {}) => ({ ...C.initial().settings, ...o });
+let n = 0;
+const g = (date, amount, method = 'efectivo', cat = 'comida') => ({ id: 'e' + n++, date, amount, method, cat, note: '' });
+
+test('periodos: mensual con día de inicio, quincenal y semanal', () => {
+  assert.deepEqual(C.periodOf('2026-03-10', st()), { start: '2026-03-01', end: '2026-03-31' });
+  assert.deepEqual(C.periodOf('2026-01-10', st({ startDay: 15 })), { start: '2025-12-15', end: '2026-01-14' });
+  assert.deepEqual(C.periodOf('2028-02-20', st({ period: 'quincenal' })), { start: '2028-02-16', end: '2028-02-29' });
+  assert.deepEqual(C.periodOf('2026-12-27', st({ period: 'semanal' })), { start: '2026-12-21', end: '2026-12-27' });
+  assert.equal(C.periodsIn('2026-01-20', '2026-03-02', st()).length, 3);
+});
+test('niveles: en orden, por acabarse, alcanzado y excedido', () => {
+  const s = C.normalize(null); C.setLimits(s.settings, { methods: { efectivo: 100 } }, '2026-03-05');
+  const level = (x) => C.preview(s, g('2026-03-05', x)).method.level;
+  assert.deepEqual([79.99, 80, 100, 100.01].map(level), ['ok', 'warn', 'full', 'over']);
+});
+test('cambiar límites no altera periodos pasados', () => {
+  const t = st(); C.setLimits(t, { methods: { credito: 500 } }, '2026-01-10'); C.setLimits(t, { methods: { credito: 900 } }, '2026-03-10');
+  const at = (d) => C.limitsFor(t, C.periodOf(d, t)).methods.credito;
+  assert.deepEqual([at('2026-02-01'), at('2026-03-01'), at('2026-04-01')], [500, 900, 900]);
+});
+test('las sumas no arrastran decimales', () => assert.equal(C.sum([g('2026-01-01', 0.1), g('2026-01-01', 0.2)]), 0.3));
+test('consejos: exceso primero y ritmo proyectado', () => {
+  const s = C.normalize(null); C.setLimits(s.settings, { methods: { efectivo: 1000, credito: 100 } }, '2026-03-10');
+  s.expenses = [g('2026-03-02', 600), g('2026-03-03', 150, 'credito')];
+  const t = C.tips(s, '2026-03-10');
+  assert.equal(t[0].level, 'over'); assert.match(t[0].title, /crédito/);
+  assert.ok(t.some((x) => /A este ritmo/.test(x.title)));
+});
+test('widget: avisa y prepara el texto del periodo siguiente', () => {
+  const s = C.normalize(null); C.setLimits(s.settings, { methods: { debito: 1000 } }, '2026-03-10'); s.expenses = [g('2026-03-02', 850, 'debito')];
+  const w = C.widgetData(s, '2026-03-10');
+  assert.equal(w.level, 'warn'); assert.match(w.alert, /Débito: solo quedan \$150/); assert.equal(w.items[1].reset, 'Quedan $1,000'); assert.equal(w.end, '2026-03-31');
+});
+test('informe: suma límites de los periodos y marca los parciales', () => {
+  const s = C.normalize(null); C.setLimits(s.settings, { methods: { efectivo: 1000 } }, '2026-01-10');
+  s.expenses = [g('2026-01-05', 10), g('2026-01-20', 100), g('2026-02-20', 200), g('2026-02-21', 50, 'credito')];
+  const r = C.report(s, '2026-01-15', '2026-02-28', ['efectivo']);
+  assert.equal(r.total, 300); assert.equal(r.methods[0].limit, 2000); assert.equal(r.rows.length, 2); assert.match(r.rows[0].label, /parcial/);
+});
+test('normalize descarta datos inválidos o peligrosos', () => {
+  const s = C.normalize({ expenses: [{ id: '"><img>', date: '2026-01-01', amount: 5, method: 'efectivo' }, { id: 'a', date: '2026-02-31', amount: 5, method: 'efectivo' }, { id: 'b', date: '2026-02-01', amount: '5', method: 'efectivo', cat: 'x' }], settings: { period: 'toString', currency: 'zz' } });
+  assert.deepEqual(s.expenses.map((e) => [e.id, e.amount, e.cat]), [['b', 5, 'otros']]); assert.equal(s.settings.period, 'mensual'); assert.equal(s.settings.currency, 'MXN');
+});
