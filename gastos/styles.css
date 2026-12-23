@@ -101,3 +101,7 @@ dialog::backdrop { background: #0008; }
 .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 11px; } .steps li::marker { font-weight: 700; }
 .two-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } div.item { cursor: default; }
 .error:empty { display: none; }
+.warnbox, .infobox { padding: 10px 12px; border-radius: 9px; background: var(--field); font-size: .9375rem; } .infobox:empty { display: none; } .warnbox, .infobox.warn { background: var(--warn-bg); color: var(--warn-ink); } .warnbox { margin-top: 10px; }
+.challenge { padding: 10px 0 18px; } .challenge + .challenge { border-top: 1px solid var(--line); padding-top: 18px; } .challenge > p { margin-top: 8px; }
+details { margin-top: 8px; } summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; } .grid button { min-height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: .875rem; cursor: pointer; overflow-wrap: anywhere; } .grid button:disabled { background: var(--teal); color: #fff; cursor: default; }

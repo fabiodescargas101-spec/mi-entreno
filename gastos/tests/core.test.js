@@ -63,8 +63,23 @@ test('plan de ahorro: metas de 1, 3 y 6 meses y aportación según lo que sobra'
   let p = C.savingsPlan(s, '2026-03-30');
   assert.deepEqual([p.monthly, p.perPeriod, p.stages.map((x) => x.target)], [6000, 2000, [6000, 18000, 36000]]);
   assert.equal(p.stages[0].eta, '2026-06-29'); assert.equal(p.cuts[0].save, 200);
-  s.expenses.push(g('2026-03-16', 2900, 'debito')); assert.equal(C.savingsPlan(s, '2026-03-30').perPeriod, 500);
+  s.expenses.push(g('2026-03-16', 2900, 'debito')); p = C.savingsPlan(s, '2026-03-30'); assert.deepEqual([p.perPeriod, p.free, p.fits], [2000, 100, false]);
   s.savings.moves = [{ id: 'a', date: '2026-03-20', amount: 9000, out: false }, { id: 'b', date: '2026-03-21', amount: 100, out: true }];
   p = C.savingsPlan(s, '2026-03-30'); assert.equal(p.fund, 8900); assert.equal(p.stages[0].done, true);
   assert.equal(C.savingsPlan(C.normalize(null), '2026-03-30').ready, false);
+});
+test('regla 50/30/20 sobre el ingreso', () => {
+  const s = C.normalize(null); s.settings.income = 10000;
+  s.expenses = [g('2026-03-01', 6000), g('2026-03-15', 1000, 'credito', 'diversion')];
+  s.savings.moves = [{ id: 'a', date: '2026-03-20', amount: 500, out: false, from: 'debito' }];
+  assert.deepEqual(C.savingsPlan(s, '2026-03-30').rule.map((r) => [r.spent, r.limit]), [[6000, 5000], [1000, 3000], [500, 2000]]);
+});
+test('retos: totales, pendientes, orden inverso y datos importados', () => {
+  const s = C.normalize({ savings: { challenges: [{ id: 'w', type: '52', step: 10, start: '2026-01-01' }, { id: 'd', type: '365', step: 1, down: true, start: '2026-01-01' }, { id: 'x', type: 'toString', step: 1, start: '2026-01-01' }],
+    moves: [{ id: 'm', date: '2026-01-02', amount: 10, from: 'debito', ch: 'w', ns: [1, 1, 999] }] } });
+  assert.equal(s.savings.challenges.length, 2);
+  const [w, d] = s.savings.challenges.map((c) => C.challenge(s, c, '2026-01-15'));
+  assert.deepEqual([w.total, w.saved, w.due, w.pending, w.peak], [13780, 10, 3, [2, 3], 2020]);
+  assert.deepEqual([d.total, d.due, C.stepAmount(d, 1), d.end], [66795, 15, 365, '2026-12-31']);
+  assert.equal(C.challenge(s, s.savings.challenges[0], '2030-01-01').due, 52);
 });

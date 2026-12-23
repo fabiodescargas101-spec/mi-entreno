@@ -175,13 +175,20 @@ function viewAhorro() {
       <label class="field"><span>Mi ingreso por ${per}</span><input name="income" inputmode="decimal" autocomplete="off" value="${state.settings.income || ''}" placeholder="0"></label>
       <p class="error" id="plan-error" role="alert"></p><button class="btn ghost">Guardar plan</button></form></section>`;
   const hero = `<header class="hero"><p>Fondo de contingencia</p><h1>${cash(p.fund)}</h1><p>${p.ready ? (p.covers >= 0.1 ? `Cubre ${p.covers.toFixed(1).replace('.0', '')} ${p.covers.toFixed(1) === '1.0' ? 'mes' : 'meses'} de tus gastos básicos` : 'Dinero para imprevistos, aparte del gasto diario') : 'Dinero para imprevistos, aparte del gasto diario'}</p></header>`;
-  if (!p.ready) return `${hero}<section><h2>Empieza tu plan</h2><p class="muted">Escribe tu ingreso o cuánto gastas al mes en lo básico: comida, casa, servicios y transporte. Con eso la app calcula tus metas.</p></section>${setup}`;
+  if (!p.ready) return `${hero}<section><h2>Empieza tu plan</h2><p class="muted">Escribe tu ingreso o cuánto gastas al mes en lo básico: comida, casa, servicios y transporte. Con eso la app calcula tus metas.</p></section>${setup}${challengesHtml()}`;
   const left = Core.round2(p.perPeriod - p.saved), cutTotal = p.cuts.reduce((a, c) => a + c.save, 0);
   return `${hero}
     <section><h2>Este periodo</h2><div class="line"><b>${left > 0 ? `Aparta ${cash(left)}` : 'Ahorro cumplido'}</b><span class="muted">${cash(p.saved)} de ${cash(p.perPeriod)}</span></div>
       <div class="track" role="img" aria-label="${Math.min(100, Math.round(p.perPeriod ? p.saved / p.perPeriod * 100 : 0))} % de la aportación"><span style="width:${p.perPeriod ? Math.min(100, p.saved / p.perPeriod * 100) : 0}%;background:var(--bar)"></span></div>
-      <p class="muted small">${sv.perPeriod ? `Aportación que tú fijaste. La sugerida es ${cash(p.suggested)}.` : `Aportación sugerida: ${p.why}.`}</p>
+      <p class="muted small">${sv.perPeriod ? `Aportación que tú fijaste. La sugerida es ${cash(p.suggested)}.` : state.settings.income ? 'Es el 20 % de tu ingreso, según la regla 50/30/20.' : 'Es el 10 % de tus gastos básicos. Indica tu ingreso abajo para usar la regla 50/30/20.'}</p>
+      ${p.fits ? '' : `<p class="small warnbox">${p.free > 0 ? `Normalmente te sobran ${cash(p.free)} por ${per}. Empieza con eso y sube` : 'Hoy tus gastos se llevan casi todo tu ingreso. Empieza con lo que puedas y sube'} hasta ${cash(p.perPeriod)} con los recortes de «Cómo lograrlo».</p>`}
       <div class="two"><button type="button" class="btn" data-do="save-in">Aportar</button><button type="button" class="btn ghost" data-do="save-out"${p.fund > 0 ? '' : ' disabled'}>Retirar</button></div></section>
+    ${p.rule ? `<section><h2>Tu regla 50/30/20</h2>${p.rule.map((r) => { const save = r.id === 'save', over = !save && r.spent > r.limit, ok = save && r.spent >= r.limit;
+      return `<div class="meter"><div class="line"><b>${r.name} · ${r.share} %</b>${over ? badge('over') : ok ? '<span class="badge ok"><i aria-hidden="true">✓</i>Cumplido</span>' : ''}</div>
+      <div class="track" role="img" aria-label="${r.name}: ${Math.round(r.pct)} % de tu ingreso"><span style="width:${Math.min(100, r.spent / r.limit * 100)}%;background:${over ? 'var(--bad)' : 'var(--bar)'}"></span></div>
+      <div class="line small"><span>${cash(r.spent)} de ${cash(r.limit)}</span><span class="${over ? 'bad' : ''}">${over ? `Te pasaste ${cash(Core.round2(r.spent - r.limit))}` : ok ? '' : `${save ? 'Faltan' : 'Quedan'} ${cash(Core.round2(r.limit - r.spent))}`}</span></div></div>`; }).join('')}
+      <p class="muted small">Gustos: restaurantes, ropa, diversión y suscripciones. Lo demás cuenta como necesidad, incluidas las deudas.</p></section>` : ''}
+    ${challengesHtml()}
     <section><h2>Tus tres metas</h2><p class="muted">Tus gastos básicos: ${cash(p.monthly)} al mes. ${SOURCE[p.source]}</p>
       ${p.stages.map((s) => `<div class="meter"><div class="line"><b>${s.name}</b><span>${s.done ? '<span class="badge ok"><i aria-hidden="true">✓</i>Lista</span>' : cash(s.target)}</span></div>
       <div class="track" role="img" aria-label="${s.name}: ${Math.round(s.pct)} %"><span style="width:${s.pct}%;background:var(--bar)"></span></div>
@@ -200,6 +207,63 @@ function viewAhorro() {
     ${setup}
     ${sv.moves.length ? `<section><h2>Movimientos</h2>${[...sv.moves].map((m, i) => [m, i]).sort(([a, i], [b, j]) => (a.date === b.date ? j - i : a.date < b.date ? 1 : -1)).map(([m]) => `<div class="item"><span class="grow"><b>${esc(m.note || (m.out ? 'Retiro' : 'Aportación'))}</b><small>${Core.longDate(m.date)}${m.from ? ` · ${m.out ? 'a' : 'de'} ${Core.nameOf(Core.METHODS, m.from).toLowerCase()}` : ''}</small></span><b>${m.out ? '−' : '+'}${cash(m.amount)}</b><button type="button" class="x" data-do="move-del" data-id="${m.id}" aria-label="Eliminar movimiento de ${cash(m.amount)}">✕</button></div>`).join('')}</section>` : ''}`;
 }
+function challengesHtml() {
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  return `<section><h2>Retos</h2>${state.savings.challenges.length ? '' : '<p class="muted">Un extra para ahorrar poco a poco. Lo que aportes se suma a tu fondo.</p>'}
+    ${state.savings.challenges.map((x) => { const c = Core.challenge(state, x, today()), late = c.pending.length, n = late ? c.pending[0] : c.next;
+      return `<div class="challenge"><div class="line"><b>${c.name}</b><span class="muted small">${c.done.size} de ${c.n}</span></div>
+      <div class="track" role="img" aria-label="${c.done.size} de ${c.n} aportaciones"><span style="width:${c.done.size / c.n * 100}%;background:var(--bar)"></span></div>
+      <div class="line small"><span>${cash(c.saved)} de ${cash(c.total)}</span><span>Termina el ${Core.longDate(c.end)}</span></div>
+      ${!n ? '<p class="badge ok"><i aria-hidden="true">✓</i>Reto completado</p>' : `<p>${late > 1 ? `Tienes ${late} aportaciones pendientes.` : late ? `Toca la ${c.unit === 'día' ? 'aportación del día' : 'semana'} ${n}.` : `Vas al día. Sigue: ${c.unit} ${n}, el ${Core.shortDate(c.dateOf(n))}.`}</p>
+      <button type="button" class="btn${late ? '' : ' ghost'}" data-do="ch-pay" data-id="${c.id}:${n}">${late ? 'Aportar' : 'Adelantar'} ${cash(Core.stepAmount(c, n))}</button>
+      ${late > 1 ? `<button type="button" class="btn ghost" data-do="ch-pay" data-id="${c.id}:all">Ponerme al día: ${cash(Core.stepsSum(c, c.pending))}</button>` : ''}`}
+      <details><summary>Ver todas</summary><div class="grid">${Array.from({ length: c.n }, (_, i) => i + 1).map((i) => `<button type="button" data-do="ch-pay" data-id="${c.id}:${i}"${c.done.has(i) ? ' disabled' : ''} aria-label="${cap(c.unit)} ${i}: ${cash(Core.stepAmount(c, i))}${c.done.has(i) ? ', hecha' : ''}">${c.done.has(i) ? '✓' : cash(Core.stepAmount(c, i))}</button>`).join('')}</div>
+      <button type="button" class="btn ghost bad" data-do="ch-del" data-id="${c.id}">Quitar reto</button></details></div>`; }).join('')}
+    <button type="button" class="btn ghost" data-do="ch-new">Empezar un reto</button></section>`;
+}
+function openChallenge() {
+  const d = $('#sheet');
+  d.innerHTML = `<form id="challenge-form" class="sheet" novalidate><div class="line"><h2 id="sheet-title">Empezar un reto</h2><button type="button" class="x" data-do="close" aria-label="Cerrar">✕</button></div>
+    <fieldset class="seg two-seg"><legend>Reto</legend>${radios('type', [['52', '52 semanas'], ['365', '365 días']], '52')}</fieldset>
+    <label>Aportación más baja (${state.settings.currency})<input id="step" name="step" class="amount" inputmode="decimal" autocomplete="off" value="10"></label>
+    <fieldset class="seg two-seg"><legend>Orden de las aportaciones</legend>${radios('order', [['up', 'De menor a mayor'], ['down', 'De mayor a menor']], 'up')}</fieldset>
+    <p id="ch-info" role="status"></p><p class="error" role="alert"></p><button class="btn">Empezar hoy</button></form>`;
+  if (!d.open) d.showModal();
+  challengeInfo();
+}
+function readChallenge() {
+  const f = new FormData($('#challenge-form'));
+  return { id: newId(), type: f.get('type'), step: readAmount(f.get('step')), down: f.get('order') === 'down', start: today() };
+}
+function challengeInfo() {
+  const x = readChallenge(), el = $('#ch-info');
+  el.className = 'infobox'; el.textContent = '';
+  if (!(x.step > 0) || x.step >= 1e8) return;
+  const c = Core.challenge(state, x, today()), $m = (n) => Core.money(n, state.settings.currency), week = x.type === '52';
+  el.textContent = `Empiezas con ${$m(Core.stepAmount(c, 1))} y terminas con ${$m(Core.stepAmount(c, c.n))}. Juntas ${$m(c.total)} el ${Core.longDate(c.end)}. ${x.down ? 'Las primeras' : 'Las últimas'} ${week ? '4 semanas' : '30 aportaciones'} suman ${$m(c.peak)}${c.heavy ? ', más del 20 % de tu ingreso mensual: prueba con un monto menor' : ''}.`;
+  if (c.heavy) el.classList.add('warn');
+}
+function saveChallenge() {
+  const c = readChallenge();
+  if (!(c.step > 0) || c.step >= 1e8) { $('#challenge-form .error').textContent = 'Escribe un monto mayor que cero.'; $('#step').focus(); return; }
+  const old = state.savings;
+  state.savings = { ...old, challenges: old.challenges.concat(c) };
+  if (!save()) { state.savings = old; return; }
+  $('#sheet').close(); render(); toast('Reto iniciado. Hoy toca tu primera aportación.');
+}
+function removeChallenge(id) {
+  const old = state.savings.challenges;
+  state.savings = { ...state.savings, challenges: old.filter((c) => c.id !== id) };
+  if (!save()) { state.savings = { ...state.savings, challenges: old }; return; }
+  render(); toast('Reto quitado. Lo aportado sigue en tu fondo.', () => { state.savings = { ...state.savings, challenges: old }; save(); render(); });
+}
+function openPay(ref) {
+  const [id, which] = ref.split(':'), x = state.savings.challenges.find((c) => c.id === id);
+  if (!x) return;
+  const c = Core.challenge(state, x, today()), ns = which === 'all' ? c.pending : [Number(which)];
+  if (!ns.length || ns.some((n) => c.done.has(n))) return;
+  openAmount('in', { ch: id, ns, amount: Core.stepsSum(c, ns), note: `${c.name}: ${ns.length > 1 ? `${ns.length} aportaciones` : `${c.unit} ${ns[0]}`}` });
+}
 function savePlan(form) {
   const f = new FormData(form), v = {};
   for (const k of ['monthly', 'perPeriod', 'income']) {
@@ -213,29 +277,31 @@ function savePlan(form) {
 }
 const radios = (name, list, cur) => list.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === cur ? ' checked' : ''}><span>${t}</span></label>`).join('');
 // Formularios cortos: dinero disponible, aportar y retirar
-function openAmount(kind) {
+let pay = null; // aportación de un reto: importe fijo
+function openAmount(kind, forChallenge = null) {
+  pay = forChallenge;
   const d = $('#sheet'), plan = Core.savingsPlan(state, today()), money = kind === 'money', ready = Core.walletOf(state).ready;
-  const title = money ? 'Mi dinero' : kind === 'in' ? 'Aportar al fondo' : 'Retirar del fondo';
+  const title = money ? 'Mi dinero' : pay ? 'Aportar al reto' : kind === 'in' ? 'Aportar al fondo' : 'Retirar del fondo';
   const def = kind === 'in' ? Math.max(0, Core.round2(plan.perPeriod - plan.saved)) || '' : '';
   d.innerHTML = `<form id="amount-form" class="sheet" data-kind="${kind}" novalidate><div class="line"><h2 id="sheet-title">${title}</h2><button type="button" class="x" data-do="close" aria-label="Cerrar">✕</button></div>
     ${money ? `<fieldset class="seg two-seg"><legend>¿Dónde está?</legend>${radios('from', [['efectivo', 'Efectivo'], ['debito', 'Débito']], 'efectivo')}</fieldset>
     <fieldset class="seg two-seg"><legend>¿Qué quieres hacer?</legend>${radios('mode', [['add', 'Agregar dinero'], ['set', 'Poner el total']], ready ? 'add' : 'set')}</fieldset>`
     : `<fieldset class="seg"><legend>${kind === 'in' ? '¿De dónde sale?' : '¿A dónde va?'}</legend>${radios('from', [['efectivo', 'Efectivo'], ['debito', 'Débito'], ['', kind === 'in' ? 'Ya lo tenía' : 'Otro']], 'debito')}</fieldset>`}
-    <label>Importe (${state.settings.currency})<input id="amount2" name="amount" class="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${def}"></label>
-    ${money ? '<p class="muted small">«Agregar» suma un ingreso. «Poner el total» sirve para anotar lo que tienes ahora mismo.</p>' : `<label>Nota (opcional)<input name="note" maxlength="120" autocomplete="off"></label><p class="muted small">No cuenta como gasto ni afecta tus límites.</p>`}
+    <label>${pay ? esc(pay.note) : `Importe (${state.settings.currency})`}<input id="amount2" name="amount" class="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${pay ? pay.amount : def}"${pay ? ' readonly' : ''}></label>
+    ${money ? '<p class="muted small">«Agregar» suma un ingreso. «Poner el total» sirve para anotar lo que tienes ahora mismo.</p>' : `${pay ? '' : '<label>Nota (opcional)<input name="note" maxlength="120" autocomplete="off"></label>'}<p class="muted small">No cuenta como gasto ni afecta tus límites.</p>`}
     <p class="error" role="alert"></p><button class="btn">Guardar</button></form>`;
   if (!d.open) d.showModal();
-  $('#amount2').focus();
+  if (!pay) $('#amount2').focus();
 }
 function saveAmount(form) {
-  const f = new FormData(form), kind = form.dataset.kind, n = readAmount(f.get('amount')), from = f.get('from'), set = f.get('mode') === 'set';
+  const f = new FormData(form), kind = form.dataset.kind, n = pay ? pay.amount : readAmount(f.get('amount')), from = f.get('from'), set = f.get('mode') === 'set';
   const bad = (t) => { $('.error', form).textContent = t; $('#amount2').focus(); };
   if (!Number.isFinite(n) || n >= 1e12 || (n <= 0 && !(set && f.get('amount').trim()))) return bad(set ? 'Escribe el total que tienes.' : 'Escribe un importe mayor que cero.');
   if (kind === 'out' && n > Core.fundOf(state.savings.moves)) return bad(`Tu fondo tiene ${Core.money(Core.fundOf(state.savings.moves), state.settings.currency)}.`);
   const old = state;
   state = { ...state, wallet: { ...state.wallet } };
   if (kind === 'money') (set ? Core.setBalance : Core.addMoney)(state, from, n, today());
-  else state.savings = { ...state.savings, moves: state.savings.moves.concat({ id: newId(), date: today(), amount: n, out: kind === 'out', from, note: f.get('note').trim() }) };
+  else state.savings = { ...state.savings, moves: state.savings.moves.concat({ id: newId(), date: today(), amount: n, out: kind === 'out', from, ...(pay ? { note: pay.note, ch: pay.ch, ns: pay.ns } : { note: f.get('note').trim() }) }) };
   if (!save()) { state = old; return; }
   $('#sheet').close(); render();
   toast(kind === 'money' ? `Total: ${Core.money(Core.walletOf(state).total, state.settings.currency)}` : kind === 'in' ? 'Ahorro registrado' : 'Retiro registrado');
@@ -289,7 +355,8 @@ async function restore(file) {
   // Se combinan los gastos; los ajustes de la copia solo se usan si aquí no hay límites
   const mids = new Set(state.savings.moves.map((m) => m.id)), sv = state.savings;
   state = { ...state, expenses: state.expenses.concat(add), wallet: { ...inc.wallet, ...state.wallet },
-    savings: { monthly: sv.monthly || inc.savings.monthly, perPeriod: sv.perPeriod || inc.savings.perPeriod, moves: sv.moves.concat(inc.savings.moves.filter((m) => !mids.has(m.id))) }, settings: state.settings.limitsLog.length ? state.settings : inc.settings };
+    savings: { monthly: sv.monthly || inc.savings.monthly, perPeriod: sv.perPeriod || inc.savings.perPeriod, moves: sv.moves.concat(inc.savings.moves.filter((m) => !mids.has(m.id))),
+      challenges: sv.challenges.concat(inc.savings.challenges.filter((c) => !sv.challenges.some((x) => x.id === c.id))) }, settings: state.settings.limitsLog.length ? state.settings : inc.settings };
   if (!save()) { state = old; return; }
   render(); toast(`${add.length} gasto${add.length === 1 ? '' : 's'} recuperado${add.length === 1 ? '' : 's'}`);
 }
@@ -390,6 +457,7 @@ const DO = {
   range: (id) => { if (id === 'otro' && !exp.from) [exp.from, exp.to] = rangeOf(); exp.range = id; render(); },
   'exp-method': (id) => { exp.methods = exp.methods.includes(id) ? exp.methods.filter((m) => m !== id) : exp.methods.concat(id); render(); },
   money: () => openAmount('money'), 'save-in': () => openAmount('in'), 'save-out': () => openAmount('out'), 'move-del': removeMove,
+  'ch-new': openChallenge, 'ch-pay': openPay, 'ch-del': removeChallenge,
   export: doExport,
   backup: () => Exporter.save(new Blob([JSON.stringify(state)], { type: 'application/json' }), `mis-gastos-copia_${today()}.json`)
     .then(() => toast(window.AndroidApp ? 'Copia guardada en Descargas' : 'Copia descargada'), () => toast('No se pudo guardar la copia.')),
@@ -399,10 +467,14 @@ document.addEventListener('click', (ev) => {
   if (b) DO[b.dataset.do](b.dataset.id, b);
   else if (ev.target === $('#sheet')) $('#sheet').close();
 });
-document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id === 'expense') saveExpense(); else if (ev.target.id === 'plan') savePlan(ev.target); else if (ev.target.id === 'amount-form') saveAmount(ev.target); else saveLimits(ev.target); });
+document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id === 'expense') saveExpense(); else if (ev.target.id === 'plan') savePlan(ev.target); else if (ev.target.id === 'challenge-form') saveChallenge(); else if (ev.target.id === 'amount-form') saveAmount(ev.target); else saveLimits(ev.target); });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { filter.q = ev.target.value; filter.shown = 100; $('#list').innerHTML = listHtml(); }
   else if (ev.target.closest('#expense')) hint();
+  else if (ev.target.closest('#challenge-form')) {
+    if (ev.target.name === 'type') $('#step').value = ev.target.value === '52' ? '10' : '1';
+    challengeInfo();
+  }
 });
 document.addEventListener('change', (ev) => {
   const t = ev.target;
