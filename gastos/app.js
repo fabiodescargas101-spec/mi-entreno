@@ -116,7 +116,8 @@ function viewLimites() {
     <section><h2>Límite por forma de pago</h2>${Core.METHODS.map((m) => field('methods', m)).join('')}</section>
     <section><h2>Límite por categoría</h2><p class="muted">Opcional. Deja vacío lo que no quieras limitar.</p>${Core.CATS.map((c) => field('cats', c)).join('')}
       <p class="muted">Los cambios valen desde el periodo actual; los anteriores conservan sus límites.</p>
-      <p class="error" id="lim-error" role="alert"></p><button class="btn">Guardar límites</button></section></form>`;
+      <p class="error" id="lim-error" role="alert"></p><button class="btn">Guardar límites</button></section></form>
+    <section><h2>Privacidad</h2><p class="muted">La app pide tu PIN al abrirla y tras un minuto fuera de ella.</p><button type="button" class="btn ghost" data-do="change-pin">Cambiar PIN</button></section>`;
 }
 // Admite 1,500.50 · 1500.50 · 1500,50 · 1.500,50 · 1.500. Devuelve NaN si no se entiende.
 function readAmount(text) {
@@ -170,7 +171,7 @@ function viewExportar() {
       <p>${!exp.methods.length ? 'Elige al menos una forma de pago.' : !ok ? 'Elige una fecha inicial y una final válidas.' : `<b>${list.length} gasto${list.length === 1 ? '' : 's'} · ${cash(Core.sum(list))}</b><br><span class="muted">${Core.longDate(a)} – ${Core.longDate(b)}</span>`}</p>
       <div class="two"><button type="button" class="btn" data-do="export" data-id="pdf"${ok ? '' : ' disabled'}>PDF</button><button type="button" class="btn" data-do="export" data-id="xlsx"${ok ? '' : ' disabled'}>Excel</button></div>
       <p class="muted">Incluye gastos, categorías y los límites de cada periodo: usado, disponible y excedido.</p></section>
-    <section><h2>Copia de seguridad</h2><p class="muted">Tus gastos se guardan solo en este dispositivo. Descarga una copia de vez en cuando, o úsala para pasar tus datos a otro teléfono.</p>
+    <section><h2>Copia de seguridad</h2><p class="muted">Tus gastos se guardan solo en este dispositivo. La copia y los informes no llevan PIN: guárdalos en un lugar seguro. Descarga una copia de vez en cuando, o úsala para pasar tus datos a otro teléfono.</p>
       <div class="two"><button type="button" class="btn ghost" data-do="backup">Descargar copia</button><label class="btn ghost file">Restaurar copia<input type="file" id="restore" accept=".json,application/json"></label></div></section>`;
 }
 async function doExport(kind, btn) {
@@ -244,17 +245,44 @@ function removeExpense(id) {
 const VIEWS = { resumen: viewResumen, gastos: viewGastos, limites: viewLimites, exportar: viewExportar };
 const tab = () => { const h = location.hash.slice(1); return Object.hasOwn(VIEWS, h) ? h : 'resumen'; };
 function render() {
+  if (Pin.locked()) return; // bloqueada no se dibuja ningún dato
   $('#view').innerHTML = VIEWS[tab()]();
   document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + tab() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('#add').hidden = tab() === 'limites' || tab() === 'exportar';
 }
+let pendingNew = false;
 function route() {
-  if (location.hash === '#nuevo') { window.history.replaceState(null, '', '#resumen'); render(); openSheet(); return; }
+  const h = location.hash;
+  if (h === '#nuevo' || h === '#ver') window.history.replaceState(null, '', '#resumen');
+  if (h === '#ver') { lockApp(true); return; } // el widget pide el PIN para mostrar los montos
+  if (Pin.locked()) { pendingNew = pendingNew || h === '#nuevo'; return; }
+  if (h === '#nuevo') { render(); openSheet(); return; }
   if ($('#sheet').open) $('#sheet').close();
   render(); scrollTo(0, 0);
 }
 
+// ---------- Bloqueo con PIN ----------
+const GRACE = 60000; // tras un minuto fuera de la app se vuelve a pedir
+let hiddenAt = 0;
+function lockApp(forWidget) {
+  $('#view').innerHTML = ''; $('#toast').className = ''; $('#toast').textContent = '';
+  if ($('#sheet').open) $('#sheet').close();
+  $('#sheet').innerHTML = '';
+  Pin.ask({ forWidget, done: () => {
+    // Desde el widget solo se muestran sus montos; la app sigue bloqueada
+    if (forWidget && window.AndroidApp) { lockApp(); window.AndroidApp.revealWidget(); return; }
+    render(); scrollTo(0, 0);
+    if (pendingNew) { pendingNew = false; openSheet(); }
+  } });
+}
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('away', document.hidden && !Pin.locked());
+  if (document.hidden) { hiddenAt = Date.now(); if (Pin.forWidget()) lockApp(); }
+  else if (!Pin.locked() && Math.abs(Date.now() - hiddenAt) >= GRACE) lockApp();
+});
+
 const DO = {
+  'change-pin': () => Pin.change(() => toast('PIN cambiado')),
   new: () => openSheet(), edit: (id) => openSheet(id), close: () => $('#sheet').close(), delete: removeExpense,
   pick: (id) => { picked = id; render(); },
   filter: (id) => { filter.method = id; filter.shown = 100; render(); },
@@ -289,8 +317,8 @@ document.addEventListener('visibilitychange', () => {
   if (!$('#sheet').open && tab() !== 'limites') render();
 });
 // El botón atrás de Android cierra primero el formulario
-window.appBack = () => { const d = $('#sheet'); if (!d.open) return false; d.close(); return true; };
+window.appBack = () => { if (Pin.back()) return true; if (Pin.locked()) { lockApp(); window.AndroidApp.leave(); return true; } const d = $('#sheet'); if (!d.open) return false; d.close(); return true; };
 
-route(); syncWidget();
+lockApp(); route(); syncWidget();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && !window.AndroidApp) navigator.serviceWorker.register('sw.js').catch(() => {});

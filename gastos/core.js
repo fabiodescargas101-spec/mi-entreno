@@ -218,10 +218,14 @@
       : !w ? `Todo en orden hasta el ${end}`
         : (w.level === 'over' ? `${w.name}: te pasaste ${$(-w.left)}` : w.level === 'full' ? `${w.name}: límite alcanzado` : `${w.name}: solo quedan ${$(w.left)}`)
           + (bad.length > 1 ? ` · ${bad.length - 1} aviso${bad.length > 2 ? 's' : ''} más` : ` hasta el ${end}`);
-    return { v: 1, end: p.end, total: $(s.total), zero: $(0), alert, level: !w ? 'ok' : w.level === 'warn' ? 'warn' : 'over',
+    // Versión sin dinero: es la que se ve hasta poner el PIN
+    const pc = (m) => `${Math.round(m.pct)} %`, limited = s.limit ? cents(s.limit - s.left) / cents(s.limit) * 100 : 0;
+    const privAlert = !w ? alert : `${w.name}: ${w.level === 'over' ? 'límite excedido' : w.level === 'full' ? 'límite alcanzado' : `${pc(w)} usado`}`
+      + (bad.length > 1 ? ` · ${bad.length - 1} aviso${bad.length > 2 ? 's' : ''} más` : ` hasta el ${end}`);
+    return { v: 2, end: p.end, total: $(s.total), zero: $(0), alert, privAlert, privTotal: s.limit ? `Usado: ${Math.round(limited)} %` : 'Mis Gastos', level: !w ? 'ok' : w.level === 'warn' ? 'warn' : 'over',
       items: s.methods.map((m) => ({ id: m.id, name: m.name, level: m.level, pct: Math.min(100, Math.round(m.pct || 0)),
         text: !m.limit ? $(m.spent) : m.left < 0 ? `-${$(-m.left)}` : `Quedan ${$(m.left)}`,
-        reset: m.limit ? `Quedan ${$(m.limit)}` : $(0) })) };
+        priv: m.limit ? pc(m) : 'Sin límite', reset: m.limit ? `Quedan ${$(m.limit)}` : $(0) })) };
   }
 
   // Datos de un informe para PDF y Excel

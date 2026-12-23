@@ -87,3 +87,11 @@ dialog::backdrop { background: #0008; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(146px + env(safe-area-inset-bottom)); z-index: 3; max-width: 520px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-radius: 10px; background: var(--ink); color: var(--bg); visibility: hidden; opacity: 0; transition: opacity .2s; }
 #toast.on { visibility: visible; opacity: 1; } #toast button { background: none; border: 0; min-height: 44px; font-weight: 700; text-decoration: underline; cursor: pointer; color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.away #view, .away dialog, .away #toast { visibility: hidden !important; }
+#lock { position: fixed; inset: 0; z-index: 10; overflow: auto; display: grid; align-content: center; justify-items: center; gap: 16px; background: var(--teal); color: #fff; text-align: center; border: 0; padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); }
+#lock h1 { font-size: 1.6rem; } #lock p { min-height: 3em; max-width: 34ch; }
+.pins { display: flex; gap: 18px; } .pins i { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; } .pins i.on { background: #ffd23f; border-color: #ffd23f; }
+.keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
+.keys button { height: 64px; border: 0; border-radius: 14px; background: #ffffff24; color: #fff; font-size: 1.6rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.keys button:active { background: #ffffff4d; } .keys button:disabled { opacity: .45; } #lock :focus-visible { outline-color: #ffd23f; }
+#lock .link { min-height: 44px; border: 0; background: none; color: #fff; text-decoration: underline; cursor: pointer; }

@@ -33,6 +33,7 @@ test('widget: avisa y prepara el texto del periodo siguiente', () => {
   const s = C.normalize(null); C.setLimits(s.settings, { methods: { debito: 1000 } }, '2026-03-10'); s.expenses = [g('2026-03-02', 850, 'debito')];
   const w = C.widgetData(s, '2026-03-10');
   assert.equal(w.level, 'warn'); assert.match(w.alert, /Débito: solo quedan \$150/); assert.equal(w.items[1].reset, 'Quedan $1,000'); assert.equal(w.end, '2026-03-31');
+  assert.equal(w.items[1].priv, '85 %'); assert.equal(w.privTotal, 'Usado: 85 %'); assert.equal(w.privAlert, 'Débito: 85 % usado hasta el 31 mar');
 });
 test('informe: suma límites de los periodos y marca los parciales', () => {
   const s = C.normalize(null); C.setLimits(s.settings, { methods: { efectivo: 1000 } }, '2026-01-10');

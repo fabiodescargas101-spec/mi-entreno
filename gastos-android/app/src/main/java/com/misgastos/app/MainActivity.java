@@ -1,6 +1,7 @@
 package com.misgastos.app;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -13,6 +14,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -27,15 +29,19 @@ import java.io.OutputStream;
 
 /** Muestra la app web empaquetada y le da acceso a Descargas y al widget. */
 public class MainActivity extends Activity {
-    static final String EXTRA_NEW = "nuevo";
+    /** Parte de la app que se abre: "nuevo" (añadir gasto) o "ver" (PIN para el widget). */
+    static final String EXTRA_GO = "ir";
     private static final String HOME = "https://appassets.androidplatform.net/gastos/index.html";
-    private static final int PICK = 1;
+    private static final int PICK = 1, CREDENTIAL = 2;
     private WebView web;
     private ValueCallback<Uri[]> picker;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Que los montos no se vean en la lista de apps recientes
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -81,22 +87,25 @@ public class MainActivity extends Activity {
             });
         }
         setContentView(web);
-        web.loadUrl(HOME + (wantsNew(getIntent()) && saved == null ? "#nuevo" : "#resumen"));
+        web.loadUrl(HOME + (saved == null ? target(getIntent()) : "#resumen"));
     }
 
-    private static boolean wantsNew(Intent i) {
-        return i != null && i.getBooleanExtra(EXTRA_NEW, false);
+    private static String target(Intent i) {
+        String go = i == null ? null : i.getStringExtra(EXTRA_GO);
+        return "nuevo".equals(go) ? "#nuevo" : "ver".equals(go) ? "#ver" : "#resumen";
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (wantsNew(intent)) web.evaluateJavascript("location.hash='nuevo'", null);
+        String to = target(intent);
+        if (!to.equals("#resumen")) web.evaluateJavascript("location.hash='" + to + "'", null);
     }
 
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == CREDENTIAL && result == RESULT_OK) web.evaluateJavascript("Pin.reset()", null);
         if (code != PICK || picker == null) return;
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         picker.onReceiveValue(uri == null ? null : new Uri[]{uri});
@@ -123,6 +132,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void updateWidget(String json) {
             GastosWidget.save(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public void revealWidget() {
+            GastosWidget.reveal(getApplicationContext());
+            leave();
+        }
+
+        @JavascriptInterface
+        public void leave() {
+            runOnUiThread(() -> moveTaskToBack(true));
+        }
+
+        /** PIN olvidado: se comprueba el bloqueo del propio teléfono. Falso si no tiene. */
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public boolean confirmOwner() {
+            Intent i = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("Mis Gastos", "Confirma que eres tú para crear un PIN nuevo");
+            if (i == null) return false;
+            runOnUiThread(() -> startActivityForResult(i, CREDENTIAL));
+            return true;
         }
 
         @JavascriptInterface
