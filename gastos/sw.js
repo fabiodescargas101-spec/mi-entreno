@@ -1,5 +1,5 @@
 // Permite usar la app sin conexión. Sube el número de versión cuando cambies archivos.
-const CACHE = 'mis-gastos-v2';
+const CACHE = 'mis-gastos-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'core.js', 'pin.js', 'export.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'vendor/exceljs.min.js'];
 

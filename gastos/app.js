@@ -58,12 +58,24 @@ function viewResumen() {
       <p>${s.limit ? `Gastado: ${cash(s.total)} · Límites: ${cash(s.limit)}` : 'Aún no tienes límites por forma de pago'} · ${n === 1 ? 'último día' : `quedan ${n} días`}</p></header>
     ${worst.length ? `<section class="alert ${worst.some((m) => m.level !== 'warn') ? 'over' : 'warn'}" role="alert"><b>${worst.some((m) => m.level !== 'warn') ? 'Límite alcanzado' : 'Tu límite se está acabando'}</b>
       <span>${worst.map((m) => `${m.name}: ${m.left < 0 ? `excedido por ${cash(-m.left)}` : `quedan ${cash(m.left)}`}`).join(' · ')}</span></section>` : ''}
-    <section><h2>Forma de pago</h2>${s.methods.map((m) => meterRow(m, mColor(m.id))).join('')}
+    ${walletHtml(s)}
+    <section><h2>Límites por forma de pago</h2>${s.methods.map((m) => meterRow(m, mColor(m.id))).join('')}
       ${s.limit ? '' : '<a class="btn" href="#limites">Definir límites</a>'}</section>
     <section><h2>Qué puedes hacer</h2><ul class="tips">${tips.map((x) => `<li class="${x.level}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></section>
     <section><h2>En qué se va</h2>${cats.length ? cats.map((c) => `<div class="cat"><div class="line"><span>${c.name}</span><b>${cash(c.spent)}</b></div>
       <div class="track thin"><span style="width:${(c.spent / max) * 100}%;background:var(--bar)"></span></div>${c.limit ? `<div class="line small"><span>Límite ${cash(c.limit)} · ${Math.round(c.pct)} %</span>${badge(c.level)}</div>` : ''}</div>`).join('') : '<p class="muted">Registra tu primer gasto con el botón «+ Gasto».</p>'}</section>
     ${historyHtml(p)}`;
+}
+function walletHtml(s) {
+  const w = Core.walletOf(state), credit = s.methods.find((m) => m.id === 'credito').spent, fund = Core.fundOf(state.savings.moves);
+  if (!w.ready) return `<section><h2>Mi dinero</h2><p class="muted">Anota cuánto tienes en efectivo y en débito. La app sumará el total y le restará cada gasto.</p><button type="button" class="btn" data-do="money">Anotar mi dinero</button></section>`;
+  return `<section><h2>Mi dinero</h2><p class="total">${cash(w.total)}</p><p class="muted">Total en efectivo y débito</p>
+    ${w.rows.map((r) => `<div class="line pair"><span><i class="dot" style="background:${mColor(r.id)}"></i>${r.name}</span><b class="${r.amount < 0 ? 'bad' : ''}">${r.amount === null ? 'Sin anotar' : cash(r.amount)}</b></div>`).join('')}
+    ${credit ? `<div class="line pair"><span><i class="dot" style="background:${mColor('credito')}"></i>Gastado a crédito este periodo</span><b>${cash(credit)}</b></div>
+    <div class="line pair"><span>Te quedaría tras pagarlo</span><b class="${w.total < credit ? 'bad' : ''}">${cash(Core.round2(w.total - credit))}</b></div>` : ''}
+    ${fund ? `<div class="line pair"><span>Ahorrado, aparte</span><b>${cash(fund)}</b></div>` : ''}
+    ${w.rows.some((r) => r.amount < 0) ? '<p class="bad small">Un saldo negativo indica que falta anotar un ingreso o corregir el total.</p>' : ''}
+    <button type="button" class="btn ghost" data-do="money">Agregar o corregir dinero</button></section>`;
 }
 function historyHtml(p) {
   if (!state.expenses.some((e) => e.date < p.start)) return '';
@@ -89,9 +101,10 @@ function listHtml() {
   const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = plain(filter.q.trim());
   const list = state.expenses.map((e, i) => [e, i]).filter(([e]) => (!filter.method || e.method === filter.method) && (!q || plain(e.note + ' ' + Core.nameOf(Core.CATS, e.cat)).includes(q)))
     .sort(([a, i], [b, j]) => (a.date === b.date ? j - i : a.date < b.date ? 1 : -1)).map(([e]) => e);
+  const p = Core.periodOf(today(), state.settings), all = list.length ? `<div class="sum"><div><small>Total de este periodo</small><b>${cash(Core.sum(Core.inRange(list, p.start, p.end)))}</b></div><div><small>Total de siempre</small><b>${cash(Core.sum(list))}</b></div></div>` : '';
   if (!list.length) return `<p class="muted">${state.expenses.length ? 'Ningún gasto coincide.' : 'Todavía no hay gastos. Añade el primero con «+ Gasto».'}</p>`;
   const days = new Map(); for (const e of list) days.set(e.date, (days.get(e.date) || []).concat(e));
-  let html = '', n = 0;
+  let html = all, n = 0;
   for (const [d, es] of days) {
     if (n >= filter.shown) break;
     n += es.length;
@@ -150,6 +163,91 @@ function saveLimits(form) {
   toast('Límites guardados'); location.hash = 'resumen';
 }
 
+// ---------- Ahorro ----------
+const SOURCE = { manual: 'Monto que tú fijaste.', gastos: 'Promedio de tus gastos necesarios en los últimos meses, sin gustos.', ingreso: 'Estimado como la mitad de tu ingreso. Se ajustará cuando registres más gastos.', pocos: 'Provisional: aún hay pocos gastos registrados.', nada: '' };
+const PER = { semanal: 'semana', quincenal: 'quincena', mensual: 'mes' };
+const monthYear = (d) => Core.longDate(d).replace(/^\d+ /, '');
+function viewAhorro() {
+  const p = Core.savingsPlan(state, today()), per = PER[state.settings.period], sv = state.savings;
+  const setup = `<section><h2>Ajustar mi plan</h2><form id="plan" novalidate>
+      <label class="field"><span>Gastos básicos al mes <small>(vacío: lo calcula la app)</small></span><input id="monthly" name="monthly" inputmode="decimal" autocomplete="off" value="${sv.monthly || ''}" placeholder="${p.monthly || 0}"></label>
+      <label class="field"><span>Aportación por ${per} <small>(vacío: usa la sugerida)</small></span><input name="perPeriod" inputmode="decimal" autocomplete="off" value="${sv.perPeriod || ''}" placeholder="${p.suggested || 0}"></label>
+      <label class="field"><span>Mi ingreso por ${per}</span><input name="income" inputmode="decimal" autocomplete="off" value="${state.settings.income || ''}" placeholder="0"></label>
+      <p class="error" id="plan-error" role="alert"></p><button class="btn ghost">Guardar plan</button></form></section>`;
+  const hero = `<header class="hero"><p>Fondo de contingencia</p><h1>${cash(p.fund)}</h1><p>${p.ready ? (p.covers >= 0.1 ? `Cubre ${p.covers.toFixed(1).replace('.0', '')} ${p.covers.toFixed(1) === '1.0' ? 'mes' : 'meses'} de tus gastos básicos` : 'Dinero para imprevistos, aparte del gasto diario') : 'Dinero para imprevistos, aparte del gasto diario'}</p></header>`;
+  if (!p.ready) return `${hero}<section><h2>Empieza tu plan</h2><p class="muted">Escribe tu ingreso o cuánto gastas al mes en lo básico: comida, casa, servicios y transporte. Con eso la app calcula tus metas.</p></section>${setup}`;
+  const left = Core.round2(p.perPeriod - p.saved), cutTotal = p.cuts.reduce((a, c) => a + c.save, 0);
+  return `${hero}
+    <section><h2>Este periodo</h2><div class="line"><b>${left > 0 ? `Aparta ${cash(left)}` : 'Ahorro cumplido'}</b><span class="muted">${cash(p.saved)} de ${cash(p.perPeriod)}</span></div>
+      <div class="track" role="img" aria-label="${Math.min(100, Math.round(p.perPeriod ? p.saved / p.perPeriod * 100 : 0))} % de la aportación"><span style="width:${p.perPeriod ? Math.min(100, p.saved / p.perPeriod * 100) : 0}%;background:var(--bar)"></span></div>
+      <p class="muted small">${sv.perPeriod ? `Aportación que tú fijaste. La sugerida es ${cash(p.suggested)}.` : `Aportación sugerida: ${p.why}.`}</p>
+      <div class="two"><button type="button" class="btn" data-do="save-in">Aportar</button><button type="button" class="btn ghost" data-do="save-out"${p.fund > 0 ? '' : ' disabled'}>Retirar</button></div></section>
+    <section><h2>Tus tres metas</h2><p class="muted">Tus gastos básicos: ${cash(p.monthly)} al mes. ${SOURCE[p.source]}</p>
+      ${p.stages.map((s) => `<div class="meter"><div class="line"><b>${s.name}</b><span>${s.done ? '<span class="badge ok"><i aria-hidden="true">✓</i>Lista</span>' : cash(s.target)}</span></div>
+      <div class="track" role="img" aria-label="${s.name}: ${Math.round(s.pct)} %"><span style="width:${s.pct}%;background:var(--bar)"></span></div>
+      <div class="line small"><span>${s.months} ${s.months === 1 ? 'mes' : 'meses'} de gastos básicos · ${Math.floor(s.pct)} %</span><span>${s.done ? '' : s.eta ? `Hacia ${monthYear(s.eta)}` : 'Más de 10 años'}</span></div></div>`).join('')}</section>
+    <section><h2>Cómo lograrlo</h2><ol class="steps">
+      <li><b>Aparta el dinero el día que cobras.</b> Son ${cash(p.perPeriod)} por ${per}, antes de gastar en otra cosa.</li>
+      <li><b>Guárdalo aparte.</b> Usa otra cuenta de la que puedas sacarlo rápido, no la tarjeta que usas a diario.</li>
+      ${p.cuts.length ? `<li><b>Recorta un 20 % en tus gustos.</b> Liberas unos ${cash(cutTotal)} por ${per}: ${p.cuts.map((c) => `${c.name.toLowerCase()}, ${cash(c.save)}`).join('; ')}.</li>` : ''}
+      <li><b>Suma los extras.</b> Aparta al menos la mitad de aguinaldo, bonos o devoluciones.</li>
+      <li><b>Si tienes deudas con intereses altos,</b> completa el colchón inicial, págalas y después sigue con las otras metas.</li></ol></section>
+    <section><h2>Si hay una emergencia</h2><ol class="steps">
+      <li><b>Úsalo solo si es urgente, necesario e inesperado:</b> salud, perder el trabajo o una reparación indispensable.</li>
+      <li><b>Pausa los gustos</b> y quédate con lo básico: ${cash(p.monthly)} al mes.${p.covers >= 0.1 ? ` Hoy tu fondo alcanza para ${Math.floor(p.covers * 30)} días.` : ''}</li>
+      <li><b>Saca solo lo que falte</b> y regístralo con «Retirar». Evita cubrirlo con crédito.</li>
+      <li><b>Repón lo retirado</b> con tu aportación normal en cuanto vuelva tu ingreso.</li></ol></section>
+    ${setup}
+    ${sv.moves.length ? `<section><h2>Movimientos</h2>${[...sv.moves].map((m, i) => [m, i]).sort(([a, i], [b, j]) => (a.date === b.date ? j - i : a.date < b.date ? 1 : -1)).map(([m]) => `<div class="item"><span class="grow"><b>${esc(m.note || (m.out ? 'Retiro' : 'Aportación'))}</b><small>${Core.longDate(m.date)}${m.from ? ` · ${m.out ? 'a' : 'de'} ${Core.nameOf(Core.METHODS, m.from).toLowerCase()}` : ''}</small></span><b>${m.out ? '−' : '+'}${cash(m.amount)}</b><button type="button" class="x" data-do="move-del" data-id="${m.id}" aria-label="Eliminar movimiento de ${cash(m.amount)}">✕</button></div>`).join('')}</section>` : ''}`;
+}
+function savePlan(form) {
+  const f = new FormData(form), v = {};
+  for (const k of ['monthly', 'perPeriod', 'income']) {
+    v[k] = readAmount(f.get(k));
+    if (!Number.isFinite(v[k]) || v[k] >= 1e12) { $('#plan-error').textContent = 'Hay un importe que no se entiende. Usa solo números.'; form.elements[k].focus(); return; }
+  }
+  const old = state;
+  state = { ...state, savings: { ...state.savings, monthly: v.monthly, perPeriod: v.perPeriod }, settings: { ...state.settings, income: v.income } };
+  if (!save()) { state = old; return; }
+  render(); scrollTo(0, 0); toast('Plan guardado');
+}
+const radios = (name, list, cur) => list.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === cur ? ' checked' : ''}><span>${t}</span></label>`).join('');
+// Formularios cortos: dinero disponible, aportar y retirar
+function openAmount(kind) {
+  const d = $('#sheet'), plan = Core.savingsPlan(state, today()), money = kind === 'money', ready = Core.walletOf(state).ready;
+  const title = money ? 'Mi dinero' : kind === 'in' ? 'Aportar al fondo' : 'Retirar del fondo';
+  const def = kind === 'in' ? Math.max(0, Core.round2(plan.perPeriod - plan.saved)) || '' : '';
+  d.innerHTML = `<form id="amount-form" class="sheet" data-kind="${kind}" novalidate><div class="line"><h2 id="sheet-title">${title}</h2><button type="button" class="x" data-do="close" aria-label="Cerrar">✕</button></div>
+    ${money ? `<fieldset class="seg two-seg"><legend>¿Dónde está?</legend>${radios('from', [['efectivo', 'Efectivo'], ['debito', 'Débito']], 'efectivo')}</fieldset>
+    <fieldset class="seg two-seg"><legend>¿Qué quieres hacer?</legend>${radios('mode', [['add', 'Agregar dinero'], ['set', 'Poner el total']], ready ? 'add' : 'set')}</fieldset>`
+    : `<fieldset class="seg"><legend>${kind === 'in' ? '¿De dónde sale?' : '¿A dónde va?'}</legend>${radios('from', [['efectivo', 'Efectivo'], ['debito', 'Débito'], ['', kind === 'in' ? 'Ya lo tenía' : 'Otro']], 'debito')}</fieldset>`}
+    <label>Importe (${state.settings.currency})<input id="amount2" name="amount" class="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${def}"></label>
+    ${money ? '<p class="muted small">«Agregar» suma un ingreso. «Poner el total» sirve para anotar lo que tienes ahora mismo.</p>' : `<label>Nota (opcional)<input name="note" maxlength="120" autocomplete="off"></label><p class="muted small">No cuenta como gasto ni afecta tus límites.</p>`}
+    <p class="error" role="alert"></p><button class="btn">Guardar</button></form>`;
+  if (!d.open) d.showModal();
+  $('#amount2').focus();
+}
+function saveAmount(form) {
+  const f = new FormData(form), kind = form.dataset.kind, n = readAmount(f.get('amount')), from = f.get('from'), set = f.get('mode') === 'set';
+  const bad = (t) => { $('.error', form).textContent = t; $('#amount2').focus(); };
+  if (!Number.isFinite(n) || n >= 1e12 || (n <= 0 && !(set && f.get('amount').trim()))) return bad(set ? 'Escribe el total que tienes.' : 'Escribe un importe mayor que cero.');
+  if (kind === 'out' && n > Core.fundOf(state.savings.moves)) return bad(`Tu fondo tiene ${Core.money(Core.fundOf(state.savings.moves), state.settings.currency)}.`);
+  const old = state;
+  state = { ...state, wallet: { ...state.wallet } };
+  if (kind === 'money') (set ? Core.setBalance : Core.addMoney)(state, from, n, today());
+  else state.savings = { ...state.savings, moves: state.savings.moves.concat({ id: newId(), date: today(), amount: n, out: kind === 'out', from, note: f.get('note').trim() }) };
+  if (!save()) { state = old; return; }
+  $('#sheet').close(); render();
+  toast(kind === 'money' ? `Total: ${Core.money(Core.walletOf(state).total, state.settings.currency)}` : kind === 'in' ? 'Ahorro registrado' : 'Retiro registrado');
+}
+function removeMove(id) {
+  const old = state.savings, moves = old.moves.filter((m) => m.id !== id);
+  if (Core.fundOf(moves) < 0) { toast('No se puede eliminar: ya retiraste parte de ese dinero.'); return; }
+  state.savings = { ...old, moves };
+  if (!save()) { state.savings = old; return; }
+  render(); toast('Movimiento eliminado', () => { state.savings = { ...state.savings, moves: old.moves }; save(); render(); });
+}
+
 // ---------- Exportar ----------
 const RANGES = { actual: 'Este periodo', anterior: 'Periodo anterior', tres: 'Últimos 3 meses', anio: 'Este año', todo: 'Todo', otro: 'Elegir fechas' };
 function rangeOf() {
@@ -189,7 +287,9 @@ async function restore(file) {
   if (!data || !Array.isArray(data.expenses)) { toast('Ese archivo no es una copia de Mis Gastos.'); return; }
   const inc = Core.normalize(data), have = new Set(state.expenses.map((e) => e.id)), add = inc.expenses.filter((e) => !have.has(e.id)), old = state;
   // Se combinan los gastos; los ajustes de la copia solo se usan si aquí no hay límites
-  state = { ...state, expenses: state.expenses.concat(add), settings: state.settings.limitsLog.length ? state.settings : inc.settings };
+  const mids = new Set(state.savings.moves.map((m) => m.id)), sv = state.savings;
+  state = { ...state, expenses: state.expenses.concat(add), wallet: { ...inc.wallet, ...state.wallet },
+    savings: { monthly: sv.monthly || inc.savings.monthly, perPeriod: sv.perPeriod || inc.savings.perPeriod, moves: sv.moves.concat(inc.savings.moves.filter((m) => !mids.has(m.id))) }, settings: state.settings.limitsLog.length ? state.settings : inc.settings };
   if (!save()) { state = old; return; }
   render(); toast(`${add.length} gasto${add.length === 1 ? '' : 's'} recuperado${add.length === 1 ? '' : 's'}`);
 }
@@ -198,7 +298,7 @@ async function restore(file) {
 function openSheet(id) {
   const e = state.expenses.find((x) => x.id === id), d = $('#sheet');
   const v = e || { amount: '', method: lastMethod, cat: 'comida', date: today(), note: '' };
-  d.innerHTML = `<form id="expense" data-id="${e ? e.id : ''}" novalidate><div class="line"><h2 id="sheet-title">${e ? 'Editar gasto' : 'Nuevo gasto'}</h2><button type="button" class="x" data-do="close" aria-label="Cerrar">✕</button></div>
+  d.innerHTML = `<form id="expense" class="sheet" data-id="${e ? e.id : ''}" novalidate><div class="line"><h2 id="sheet-title">${e ? 'Editar gasto' : 'Nuevo gasto'}</h2><button type="button" class="x" data-do="close" aria-label="Cerrar">✕</button></div>
     <label>Importe (${state.settings.currency})<input id="amount" name="amount" class="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${v.amount}"></label>
     <fieldset class="seg"><legend>Forma de pago</legend>${Core.METHODS.map((m) => `<label><input type="radio" name="method" value="${m.id}"${m.id === v.method ? ' checked' : ''}><span>${m.name}</span></label>`).join('')}</fieldset>
     <div class="two"><label>Categoría<select name="cat">${Core.CATS.map((c) => `<option value="${c.id}"${c.id === v.cat ? ' selected' : ''}>${c.name}</option>`).join('')}</select></label>
@@ -242,13 +342,13 @@ function removeExpense(id) {
 }
 
 // ---------- Navegación y eventos ----------
-const VIEWS = { resumen: viewResumen, gastos: viewGastos, limites: viewLimites, exportar: viewExportar };
+const VIEWS = { resumen: viewResumen, gastos: viewGastos, limites: viewLimites, ahorro: viewAhorro, exportar: viewExportar };
 const tab = () => { const h = location.hash.slice(1); return Object.hasOwn(VIEWS, h) ? h : 'resumen'; };
 function render() {
   if (Pin.locked()) return; // bloqueada no se dibuja ningún dato
   $('#view').innerHTML = VIEWS[tab()]();
   document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + tab() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  $('#add').hidden = tab() === 'limites' || tab() === 'exportar';
+  $('#add').hidden = tab() !== 'resumen' && tab() !== 'gastos';
 }
 let pendingNew = false;
 function route() {
@@ -289,6 +389,7 @@ const DO = {
   more: () => { filter.shown += 200; $('#list').innerHTML = listHtml(); },
   range: (id) => { if (id === 'otro' && !exp.from) [exp.from, exp.to] = rangeOf(); exp.range = id; render(); },
   'exp-method': (id) => { exp.methods = exp.methods.includes(id) ? exp.methods.filter((m) => m !== id) : exp.methods.concat(id); render(); },
+  money: () => openAmount('money'), 'save-in': () => openAmount('in'), 'save-out': () => openAmount('out'), 'move-del': removeMove,
   export: doExport,
   backup: () => Exporter.save(new Blob([JSON.stringify(state)], { type: 'application/json' }), `mis-gastos-copia_${today()}.json`)
     .then(() => toast(window.AndroidApp ? 'Copia guardada en Descargas' : 'Copia descargada'), () => toast('No se pudo guardar la copia.')),
@@ -298,7 +399,7 @@ document.addEventListener('click', (ev) => {
   if (b) DO[b.dataset.do](b.dataset.id, b);
   else if (ev.target === $('#sheet')) $('#sheet').close();
 });
-document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id === 'expense') saveExpense(); else saveLimits(ev.target); });
+document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id === 'expense') saveExpense(); else if (ev.target.id === 'plan') savePlan(ev.target); else if (ev.target.id === 'amount-form') saveAmount(ev.target); else saveLimits(ev.target); });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { filter.q = ev.target.value; filter.shown = 100; $('#list').innerHTML = listHtml(); }
   else if (ev.target.closest('#expense')) hint();
@@ -314,7 +415,7 @@ window.addEventListener('storage', (ev) => { if (ev.key === KEY) { state = load(
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || day === today()) return;
   day = today(); syncWidget(); // cambió el día con la app abierta
-  if (!$('#sheet').open && tab() !== 'limites') render();
+  if (!$('#sheet').open && tab() !== 'limites' && tab() !== 'ahorro') render();
 });
 // El botón atrás de Android cierra primero el formulario
 window.appBack = () => { if (Pin.back()) return true; if (Pin.locked()) { lockApp(); window.AndroidApp.leave(); return true; } const d = $('#sheet'); if (!d.open) return false; d.close(); return true; };

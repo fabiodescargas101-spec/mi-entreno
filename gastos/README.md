@@ -4,6 +4,8 @@ Control de gastos en efectivo, débito y crédito, con límites, avisos, consejo
 
 - **Resumen**: cuánto te queda, avisos, consejos y comparación con periodos anteriores.
 - **Gastos**: añade con «+ Gasto»; toca uno para editarlo o eliminarlo. Antes de guardar ves cómo queda tu límite.
+- **Mi dinero** (en Resumen): anota lo que tienes en efectivo y débito; el total baja con cada gasto y sube con «Agregar dinero».
+- **Ahorro**: fondo de contingencia con metas de 1, 3 y 6 meses de gastos básicos, aportación sugerida según tu ingreso y tus gastos, fechas estimadas, recortes posibles y pasos ante una emergencia.
 - **Límites**: periodo semanal, quincenal o mensual (eliges el día en que empieza), límite por forma de pago y, si quieres, por categoría. El aviso salta al 80 % (configurable).
 - **Exportar**: PDF o Excel del periodo que elijas, con gastos, categorías y límites. También la copia de seguridad.
 

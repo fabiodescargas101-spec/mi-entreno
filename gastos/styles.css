@@ -67,17 +67,17 @@ input:not([type=radio], [type=file]), select { width: 100%; min-height: 48px; ba
 .file { position: relative; } .file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .file:focus-within { outline: 3px solid var(--link); }
 
 nav { position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-nav a { flex: 1; max-width: 160px; min-height: 58px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: .9375rem; border-top: 3px solid transparent; }
+nav a { flex: 1; max-width: 128px; min-height: 58px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: .875rem; border-top: 3px solid transparent; }
 nav a[aria-current] { color: var(--link); font-weight: 700; border-color: var(--link); }
 .fab { position: fixed; right: max(18px, calc(50vw - 302px)); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2; min-height: 56px; padding: 0 24px; border: 0; border-radius: 28px; background: #ffd23f; color: #14191a; font-weight: 750; font-size: 1.0625rem; box-shadow: 0 3px 12px #0004; cursor: pointer; }
 
 dialog { width: 100%; max-width: 520px; max-height: 94dvh; margin: auto auto 0; border: 0; border-radius: 18px 18px 0 0; padding: 0; background: var(--bg); color: var(--ink); overflow: auto; }
 dialog::backdrop { background: #0008; }
 @media (min-width: 600px) { dialog { margin: auto; border-radius: 18px; } }
-#expense { display: grid; gap: 13px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
-#expense h2 { margin: 0; } #expense .two, #expense .btn { margin: 0; }
-#expense label { display: grid; gap: 4px; font-size: .9375rem; } #expense input, #expense select { font-size: 1rem; }
-#expense .amount { font-size: 2rem; font-weight: 700; min-height: 64px; }
+.sheet { display: grid; gap: 13px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+.sheet h2 { margin: 0; } .sheet .two, .sheet .btn { margin: 0; }
+.sheet label { display: grid; gap: 4px; font-size: .9375rem; } .sheet input, .sheet select { font-size: 1rem; }
+.sheet .amount { font-size: 2rem; font-weight: 700; min-height: 64px; }
 .x { width: 44px; height: 44px; border: 0; background: none; font-size: 1.2rem; cursor: pointer; }
 .seg { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .seg legend { font-size: .9375rem; padding: 0 0 4px; }
 .seg input { position: absolute; opacity: 0; } .seg span { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
@@ -95,3 +95,9 @@ dialog::backdrop { background: #0008; }
 .keys button { height: 64px; border: 0; border-radius: 14px; background: #ffffff24; color: #fff; font-size: 1.6rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .keys button:active { background: #ffffff4d; } .keys button:disabled { opacity: .45; } #lock :focus-visible { outline-color: #ffd23f; }
 #lock .link { min-height: 44px; border: 0; background: none; color: #fff; text-decoration: underline; cursor: pointer; }
+.total { font-size: 2.1rem; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.pair { padding: 9px 0; border-bottom: 1px solid var(--line); } .total + p { margin-bottom: 6px; }
+.sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; } .sum div { display: grid; background: var(--field); border-radius: 10px; padding: 11px 14px; } .sum b { font-size: 1.2rem; overflow-wrap: anywhere; }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 11px; } .steps li::marker { font-weight: 700; }
+.two-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } div.item { cursor: default; }
+.error:empty { display: none; }

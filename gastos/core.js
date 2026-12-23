@@ -73,7 +73,7 @@
 
   // ---------- Estado ----------
   const emptyLimits = () => ({ methods: {}, cats: {} });
-  const initial = () => ({ v: 1, expenses: [], settings: { currency: 'MXN', period: 'mensual', startDay: 1, warnAt: 80, income: 0, limitsLog: [] } });
+  const initial = () => ({ v: 1, expenses: [], wallet: {}, savings: { monthly: 0, perPeriod: 0, moves: [] }, settings: { currency: 'MXN', period: 'mensual', startDay: 1, warnAt: 80, income: 0, limitsLog: [] } });
   const posNum = (x) => { const n = Number(x); return Number.isFinite(n) && n > 0 && n < 1e12 ? round2(n) : 0; };
 
   function cleanLimits(l) {
@@ -94,6 +94,18 @@
       ids.add(id);
       s.expenses.push({ id, date: e.date, amount: posNum(e.amount), method: e.method,
         cat: CATS.some((c) => c.id === e.cat) ? e.cat : 'otros', note: String(e.note || '').slice(0, 120) });
+    }
+    for (const m of CASH) {
+      const w = raw.wallet && raw.wallet[m];
+      if (w && validDate(w.date) && Number.isFinite(w.base) && Math.abs(w.base) < 1e12) s.wallet[m] = { base: round2(w.base), date: w.date };
+    }
+    const sv = raw.savings || {}, mids = new Set();
+    s.savings.monthly = posNum(sv.monthly); s.savings.perPeriod = posNum(sv.perPeriod);
+    for (const m of Array.isArray(sv.moves) ? sv.moves : []) {
+      const id = String((m && m.id) || '');
+      if (!/^[\w-]{1,64}$/.test(id) || mids.has(id) || !validDate(m.date) || !posNum(m.amount)) continue;
+      mids.add(id);
+      s.savings.moves.push({ id, date: m.date, amount: posNum(m.amount), out: m.out === true, from: CASH.includes(m.from) ? m.from : '', note: String(m.note || '').slice(0, 120) });
     }
     const r = raw.settings || {}, t = s.settings;
     if (CURRENCIES.includes(r.currency)) t.currency = r.currency;
@@ -143,6 +155,65 @@
     const rest = state.expenses.filter((x) => x.id !== replaceId);
     const s = summarize({ ...state, expenses: rest.concat(e) }, periodOf(e.date, state.settings));
     return { method: s.methods.find((m) => m.id === e.method), cat: s.cats.find((c) => c.id === e.cat) };
+  }
+
+  // ---------- Mi dinero ----------
+  // Se guarda una base y desde qué día cuenta; el saldo es la base menos lo gastado y ahorrado desde entonces.
+  const CASH = ['efectivo', 'debito'];
+  function outflow(state, method, date) {
+    const spent = sum(state.expenses.filter((e) => e.method === method && e.date >= date));
+    const mv = state.savings.moves.filter((m) => m.from === method && m.date >= date);
+    return round2(spent + sum(mv.filter((m) => !m.out)) - sum(mv.filter((m) => m.out)));
+  }
+  const balance = (state, method) => { const w = state.wallet[method]; return w ? round2(w.base - outflow(state, method, w.date)) : null; };
+  function setBalance(state, method, amount, today) { state.wallet[method] = { base: round2(amount + outflow(state, method, today)), date: today }; }
+  function addMoney(state, method, amount, today) {
+    if (state.wallet[method]) state.wallet[method] = { ...state.wallet[method], base: round2(state.wallet[method].base + amount) };
+    else setBalance(state, method, amount, today);
+  }
+  function walletOf(state) {
+    const rows = CASH.map((id) => ({ id, name: nameOf(METHODS, id), amount: balance(state, id) }));
+    return { rows, ready: rows.some((r) => r.amount !== null), total: round2(rows.reduce((a, r) => a + (r.amount || 0), 0)) };
+  }
+
+  // ---------- Ahorro y fondo de contingencia ----------
+  const PER_MONTH = { semanal: 52 / 12, quincenal: 2, mensual: 1 };
+  const STAGES = [{ months: 1, name: 'Colchón inicial' }, { months: 3, name: 'Fondo de emergencia' }, { months: 6, name: 'Fondo completo' }];
+  // Redondea hacia abajo a dos cifras: 1,873 -> 1,800
+  const nice = (n) => { if (n < 1) return 0; const k = Math.max(1, 10 ** (Math.floor(Math.log10(n)) - 1)); return Math.floor(n / k) * k; };
+  const fundOf = (moves) => round2(sum(moves.filter((m) => !m.out)) - sum(moves.filter((m) => m.out)));
+
+  function savingsPlan(state, today) {
+    const st = state.settings, sv = state.savings, k = PER_MONTH[st.period], p = periodOf(today, st);
+    // Promedio mensual de los últimos 90 días (o desde el primer gasto)
+    const list = inRange(state.expenses, addDays(today, -89), today);
+    const first = list.reduce((a, e) => (e.date < a ? e.date : a), today), days = daysBetween(first, today) + 1;
+    const month = (l) => round2(sum(l) * 30 / Math.max(30, days));
+    const isWant = (e) => !!CATS.find((c) => c.id === e.cat).want;
+    const enough = days >= 14, basics = month(list.filter((e) => !isWant(e))), spend = month(list) / k;
+    const auto = enough && basics ? basics : st.income ? round2(st.income * k * 0.5) : basics;
+    const source = sv.monthly ? 'manual' : enough && basics ? 'gastos' : st.income ? 'ingreso' : basics ? 'pocos' : 'nada';
+    const monthly = sv.monthly || Math.round(auto);
+
+    const free = st.income && enough ? round2(st.income - spend) : null;
+    let suggested, why;
+    if (!st.income) { suggested = nice(monthly / k * 0.1); why = 'el 10 % de tus gastos básicos, porque no has indicado tu ingreso'; }
+    else if (free === null) { suggested = nice(st.income * 0.1); why = 'el 10 % de tu ingreso para empezar, hasta conocer mejor tus gastos'; }
+    else if (free >= st.income * 0.2) { suggested = nice(st.income * 0.2); why = 'el 20 % de tu ingreso, y te alcanza'; }
+    else if (free >= st.income * 0.05) { suggested = nice(free); why = 'lo que te suele sobrar en cada periodo'; }
+    else { suggested = nice(st.income * 0.05); why = 'el 5 % de tu ingreso; hoy casi no te sobra, así que sale de los recortes de abajo'; }
+    const perPeriod = sv.perPeriod || suggested;
+
+    const fund = fundOf(sv.moves), now = inRange(sv.moves, p.start, p.end).filter((m) => m.out || m.from); // «ya lo tenía» no es ahorro del periodo
+    const stages = STAGES.map((s) => {
+      const target = round2(monthly * s.months), left = Math.max(0, round2(target - fund));
+      const n = perPeriod ? Math.ceil(left / perPeriod) : Infinity, d = n * 30.4375 / k;
+      return { ...s, target, left, done: target > 0 && !left, periods: n, eta: d <= 3653 ? addDays(today, Math.round(d)) : null, pct: target ? Math.min(100, Math.max(0, fund / target * 100)) : 0 };
+    });
+    const cuts = CATS.filter((c) => c.want).map((c) => ({ name: c.name, spent: month(list.filter((e) => e.cat === c.id)) / k }))
+      .map((c) => ({ ...c, save: nice(c.spent * 0.2) })).filter((c) => c.save > 0).sort((a, b) => b.save - a.save).slice(0, 3);
+    return { monthly, source, perPeriod, suggested, why, fund, stages, next: stages.find((s) => !s.done) || null, cuts,
+      covers: monthly ? Math.max(0, fund / monthly) : 0, saved: Math.max(0, fundOf(now)), ready: monthly > 0 };
   }
 
   // ---------- Consejos ----------
@@ -195,11 +266,17 @@
     if (credit > 0 && credit >= s.total * 0.4) add('info', 'Mucho gasto a crédito',
       `${Math.round((credit / s.total) * 100)} % de tu gasto va a la tarjeta (${$(credit)}). Aparta ese dinero desde hoy y paga el total antes de la fecha límite para no generar intereses.`);
 
+    const plan = savingsPlan(state, today), pending = round2(plan.perPeriod - plan.saved);
+    const started = state.savings.moves.length > 0 || state.savings.perPeriod > 0;
+    if (started && plan.next && pending > 0) add('info', 'Falta tu ahorro de este periodo', `Aparta ${$(pending)} antes del ${shortDate(p.end)} para seguir con tu fondo de contingencia.`);
+    else if (started && plan.perPeriod && pending <= 0) add('good', 'Ahorro del periodo cumplido', `Ya apartaste ${$(plan.saved)}. Tu fondo suma ${$(plan.fund)}.`);
+
     if (st.income) {
-      const w = sum(s.list.filter((e) => CATS.find((c) => c.id === e.cat).want)), free = round2(st.income - s.total);
-      if (free < 0) add('over', 'Gastas más de lo que ganas', `Llevas ${$(-free)} por encima de tu ingreso del periodo. Frena los gastos no indispensables y evita cubrirlo con crédito.`);
+      const w = sum(s.list.filter((e) => CATS.find((c) => c.id === e.cat).want)), free = round2(st.income - s.total - plan.saved);
+      if (s.total > st.income) add('over', 'Gastas más de lo que ganas', `Llevas ${$(round2(s.total - st.income))} por encima de tu ingreso del periodo. Frena los gastos no indispensables y evita cubrirlo con crédito.`);
       else if (w > st.income * 0.3) add('info', 'Gustos por encima del 30 %', `Llevas ${$(w)} en restaurantes, ropa, diversión y suscripciones. La regla 50/30/20 sugiere un máximo de ${$(st.income * 0.3)}.`);
-      else if (free >= st.income * 0.2) add('good', 'Aparta tu ahorro', `Todavía puedes ahorrar el 20 % de tu ingreso (${$(round2(st.income * 0.2))}). Sepáralo ahora, no al final del periodo.`);
+      else if (started) { /* el plan de ahorro ya da su propio consejo */ }
+      else if (free >= st.income * 0.2) add('good', 'Aparta tu ahorro', `Todavía puedes ahorrar el 20 % de tu ingreso (${$(round2(st.income * 0.2))}). Sepáralo ahora, no al final del periodo: tu plan está en la pestaña Ahorro.`);
       else add('info', 'Tu ahorro se está reduciendo', `De tu ingreso quedan ${$(free)}, menos del 20 % recomendado (${$(round2(st.income * 0.2))}).`);
     }
     if (hasLimits && !out.some((t) => t.level === 'over' || t.level === 'warn') && s.total > 0)
@@ -243,11 +320,11 @@
     return { from, to, currency: st.currency, list, total: sum(list), count: list.length, periods: sums.length,
       methods: ms.map((m) => roll('methods', m.id, m.name)),
       cats: CATS.map((c) => roll('cats', c.id, c.name)).filter((c) => c.spent || c.limit),
-      allMethods: ms.length === METHODS.length,
+      moves: inRange(state.savings.moves, from, to).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), fund: fundOf(state.savings.moves),
       rows: sums.flatMap((s) => ms.map((m) => ({ label: periodLabel(s.period) + (s.partial ? ' (parcial)' : ''), ...s.methods.find((x) => x.id === m.id) }))) };
   }
 
   return { METHODS, CATS, PERIODS, CURRENCIES, LEVEL, nameOf, iso, parse, validDate, addDays, daysBetween, shortDate, longDate,
     periodOf, prevPeriod, periodLabel, periodsIn, money, round2, sum, initial, normalize, limitsFor, setLimits, posNum,
-    inRange, summarize, preview, tips, widgetData, report };
+    inRange, CASH, balance, setBalance, addMoney, walletOf, fundOf, savingsPlan, summarize, preview, tips, widgetData, report };
 });

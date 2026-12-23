@@ -45,3 +45,26 @@ test('normalize descarta datos inválidos o peligrosos', () => {
   const s = C.normalize({ expenses: [{ id: '"><img>', date: '2026-01-01', amount: 5, method: 'efectivo' }, { id: 'a', date: '2026-02-31', amount: 5, method: 'efectivo' }, { id: 'b', date: '2026-02-01', amount: '5', method: 'efectivo', cat: 'x' }], settings: { period: 'toString', currency: 'zz' } });
   assert.deepEqual(s.expenses.map((e) => [e.id, e.amount, e.cat]), [['b', 5, 'otros']]); assert.equal(s.settings.period, 'mensual'); assert.equal(s.settings.currency, 'MXN');
 });
+test('mi dinero: baja con gastos nuevos, no con los ya contados', () => {
+  const s = C.normalize(null); s.expenses = [g('2026-03-09', 40), g('2026-03-10', 100)];
+  C.setBalance(s, 'efectivo', 1000, '2026-03-10');
+  assert.equal(C.balance(s, 'efectivo'), 1000);
+  s.expenses.push(g('2026-03-10', 200), g('2026-03-08', 5), g('2026-03-11', 50, 'debito'));
+  assert.equal(C.balance(s, 'efectivo'), 800);
+  C.addMoney(s, 'efectivo', 300, '2026-03-12'); C.addMoney(s, 'debito', 500, '2026-03-12');
+  s.savings.moves.push({ id: 'm', date: '2026-03-12', amount: 100, out: false, from: 'debito', note: '' });
+  assert.deepEqual([C.walletOf(s).total, C.balance(s, 'debito')], [1500, 400]);
+  assert.equal(C.walletOf(C.normalize(JSON.parse(JSON.stringify(s)))).total, 1500);
+});
+test('plan de ahorro: metas de 1, 3 y 6 meses y aportación según lo que sobra', () => {
+  const s = C.normalize(null); s.settings.income = 10000;
+  assert.equal(C.savingsPlan(s, '2026-03-30').source, 'ingreso');
+  s.expenses = [g('2026-03-01', 6000), g('2026-03-15', 1000, 'credito', 'diversion')];
+  let p = C.savingsPlan(s, '2026-03-30');
+  assert.deepEqual([p.monthly, p.perPeriod, p.stages.map((x) => x.target)], [6000, 2000, [6000, 18000, 36000]]);
+  assert.equal(p.stages[0].eta, '2026-06-29'); assert.equal(p.cuts[0].save, 200);
+  s.expenses.push(g('2026-03-16', 2900, 'debito')); assert.equal(C.savingsPlan(s, '2026-03-30').perPeriod, 500);
+  s.savings.moves = [{ id: 'a', date: '2026-03-20', amount: 9000, out: false }, { id: 'b', date: '2026-03-21', amount: 100, out: true }];
+  p = C.savingsPlan(s, '2026-03-30'); assert.equal(p.fund, 8900); assert.equal(p.stages[0].done, true);
+  assert.equal(C.savingsPlan(C.normalize(null), '2026-03-30').ready, false);
+});

@@ -44,6 +44,8 @@ const Exporter = (() => {
     if (r.cats.length) table('Por categoría', ['Categoría', ...H5], r.cats.map((c) => [c.name, ...cols(c)]), right(1, 2, 3, 4));
     table('Detalle de gastos', ['Fecha', 'Forma de pago', 'Categoría', 'Nota', 'Importe'],
       r.list.map((e) => [Core.longDate(e.date), Core.nameOf(Core.METHODS, e.method), Core.nameOf(Core.CATS, e.cat), latin(e.note), num(e.amount)]), { 4: { halign: 'right' }, 3: { cellWidth: 55 } });
+    if (r.moves.length) table(`Ahorro (fondo actual: ${num(r.fund)})`, ['Fecha', 'Movimiento', 'Nota', 'Importe'],
+      r.moves.map((m) => [Core.longDate(m.date), m.out ? 'Retiro' : 'Aportación', latin(m.note), num(m.out ? -m.amount : m.amount)]), { 3: { halign: 'right' } });
     const n = doc.getNumberOfPages();
     for (let i = 1; i <= n; i++) doc.setPage(i).setFont('helvetica', 'normal').setFontSize(8).setTextColor(120).text(`Mis Gastos - página ${i} de ${n}`, W - M, H - 8, { align: 'right' });
     return doc.output('blob');
@@ -92,6 +94,12 @@ const Exporter = (() => {
     r.list.forEach((e) => { const [y, m, d] = e.date.split('-').map(Number);
       det.addRow([new Date(Date.UTC(y, m - 1, d)), Core.nameOf(Core.METHODS, e.method), Core.nameOf(Core.CATS, e.cat), e.note, e.amount]); });
     det.autoFilter = { from: 'A1', to: { row: 1, column: 5 } };
+    if (r.moves.length) {
+      const aho = sheet('Ahorro', [['Fecha', 13], ['Movimiento', 16], ['Nota', 40], ['Importe', 14, `${F};${RED}`]]);
+      aho.getColumn(1).numFmt = 'dd/mm/yyyy'; aho.getColumn(1).alignment = { horizontal: 'left' };
+      r.moves.forEach((m) => { const [y, mo, d] = m.date.split('-').map(Number);
+        aho.addRow([new Date(Date.UTC(y, mo - 1, d)), m.out ? 'Retiro' : 'Aportación', m.note, m.out ? -m.amount : m.amount]); });
+    }
     return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
